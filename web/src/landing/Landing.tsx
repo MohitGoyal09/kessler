@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight, Check, Copy, Unlink } from "lucide-react";
 import { NumberTicker } from "@/components/magicui/number-ticker";
-import { MotionConfig } from "motion/react";
+import { MotionConfig, motion, useScroll, useTransform } from "motion/react";
 import { useState } from "react";
 import { Chip } from "@/components/shell";
 import type { Graph, StageEvent } from "@/lib/api";
@@ -9,7 +9,7 @@ import { SiloMap } from "@/pages/Silos";
 import { AskStage } from "./AskStage";
 import { EvalSection } from "./EvalSection";
 import { HowItWorks } from "./HowItWorks";
-import { DataWall } from "./DataWall";
+import { Cascade } from "./Cascade";
 import { Footer } from "./Footer";
 import { GitHubIcon, Nav } from "./Nav";
 import { Reveal } from "./Reveal";
@@ -49,42 +49,58 @@ function CopyLine({ text }: { text: string }) {
 }
 
 
-/** The hook: every NASA lesson on one tilted timeline, and one real silo lighting up across it. */
+/** The hook: the cascade falls behind at half speed while the headline lifts away (parallax on window scroll). */
 function Hero() {
-  const centres = new Set(SILO.lessons.map((l: { center: string }) => l.center)).size;
+  const { scrollY } = useScroll();
+  const fieldY = useTransform(scrollY, [0, 900], [0, 260]);
+  const fieldScale = useTransform(scrollY, [0, 900], [1, 1.12]);
+  const textY = useTransform(scrollY, [0, 700], [0, -90]);
+  const textO = useTransform(scrollY, [0, 520], [1, 0]);
   return (
-    <section aria-labelledby="hero-h" className="relative flex min-h-[100svh] flex-col overflow-hidden">
-      <DataWall lessons={LESSONS} silo={SILO.lessons} className="absolute inset-x-0 top-[72px] h-[40svh] min-h-[260px] sm:h-[54svh] sm:min-h-[380px]" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[46svh] bg-gradient-to-b from-transparent via-[#050608]/85 to-[#050608]" />
-      <div className="relative mx-auto mt-auto w-full max-w-[1320px] px-5 pb-16 sm:px-8 sm:pb-20">
+    <section
+      aria-labelledby="hero-h"
+      className="relative min-h-[100svh] overflow-hidden"
+    >
+      <motion.div
+        className="absolute inset-0"
+        style={{ y: fieldY, scale: fieldScale }}
+      >
+        <Cascade lessons={LESSONS} className="h-full w-full" />
+      </motion.div>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#050608]"
+      />
+      <motion.div
+        style={{ y: textY, opacity: textO }}
+        className="relative mx-auto flex min-h-[100svh] max-w-[1320px] flex-col justify-end px-5 pt-28 pb-20 sm:px-8 sm:pb-28"
+      >
         <h1
           id="hero-h"
-          className="hero-in max-w-[18ch] text-[clamp(2.6rem,1.2rem+5vw,6rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
+          className="hero-in max-w-[14ch] text-[clamp(3rem,1.6rem+6vw,7rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
         >
-          NASA learned this {centres} times.{" "}
-          <span className="block text-white/45">No one connected them.</span>
+          NASA learned it.{" "}
+          <span className="text-white/45">Then learned it again.</span>
         </h1>
-        <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <p className="hero-in max-w-[52ch] text-[clamp(1.05rem,0.95rem+0.35vw,1.2rem)] leading-[1.55] text-white/70 [animation-delay:120ms]">
-            Every dot is a NASA lesson learned. The lit ones are one failure, written up at {centres} centres
-            and never cited between them. Kessler checks your mission plan against all 2,117.
-          </p>
-          <div className="hero-in flex shrink-0 flex-wrap gap-3 [animation-delay:220ms]">
-            <a
-              href="#run"
-              className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90"
-            >
-              Run it locally <ArrowRight className="size-4" />
-            </a>
-            <a
-              href={REPO}
-              className="press inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-medium text-white hover:border-white/50"
-            >
-              <GitHubIcon className="size-[18px]" /> View on GitHub
-            </a>
-          </div>
+        <p className="hero-in mt-7 max-w-[46ch] text-[clamp(1.05rem,0.95rem+0.4vw,1.25rem)] leading-[1.55] text-white/70 [animation-delay:120ms]">
+          Check your mission plan against fifty years of NASA lessons learned,
+          before the same failure happens twice.
+        </p>
+        <div className="hero-in mt-9 flex flex-wrap gap-3 [animation-delay:220ms]">
+          <a
+            href="#run"
+            className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90"
+          >
+            Run it locally <ArrowRight className="size-4" />
+          </a>
+          <a
+            href={REPO}
+            className="press inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-medium text-white hover:border-white/50"
+          >
+            <GitHubIcon className="size-[18px]" /> View on GitHub
+          </a>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }
