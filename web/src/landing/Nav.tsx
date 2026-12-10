@@ -2,7 +2,6 @@ import { ArrowRight } from 'lucide-react'
 import { motion, useMotionValueEvent, useScroll } from 'motion/react'
 import { useState } from 'react'
 import { KesslerMark } from '@/components/brand/KesslerMark'
-import { href } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
 const LINKS = [
@@ -38,7 +37,7 @@ export function Nav({ repo }: { repo: string }) {
           pill ? 'max-w-[880px] border border-white/12 bg-[#0b0d10]/75 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)] backdrop-blur-xl' : 'max-w-[1320px] border border-transparent',
         )}
       >
-        <a href={href('/')} className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em]" aria-label="Kessler home">
+        <a href="#top" className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em]" aria-label="Kessler home">
           <KesslerMark className="size-7" />
           Kessler
         </a>
@@ -53,8 +52,8 @@ export function Nav({ repo }: { repo: string }) {
           <a href={repo} aria-label="Source on GitHub" className="grid size-10 place-items-center rounded-full text-white/70 hover:bg-white/8 hover:text-white">
             <GitHubIcon className="size-[18px]" />
           </a>
-          <a href={href('/new')} className="press inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90">
-            Open the app <ArrowRight className="size-4" />
+          <a href="#run" className="press inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90">
+            Run it locally <ArrowRight className="size-4" />
           </a>
         </div>
       </motion.nav>

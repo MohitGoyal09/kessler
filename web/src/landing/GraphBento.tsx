@@ -6,7 +6,6 @@ import { Marquee } from '@/components/magicui/marquee'
 import { NumberTicker } from '@/components/magicui/number-ticker'
 import { GraphView } from '@/components/graph/GraphView'
 import type { Graph } from '@/lib/api'
-import { href } from '@/lib/router'
 import { CENTER_NAMES, cn } from '@/lib/utils'
 
 type LessonRow = [string, number, string, 0 | 1]
@@ -53,7 +52,7 @@ function FlowDiagram() {
  * AnimatedBeam). One hero tile (a real React Flow graph), a stat, a component, a statement, a collection, a diagram.
  * Every figure is computed from the store export, not typed in.
  */
-export function GraphBento({ lessons, graph }: { lessons: LessonRow[]; graph: Graph | null }) {
+export function GraphBento({ lessons, graph, repo }: { lessons: LessonRow[]; graph: Graph | null; repo: string }) {
   const centres = useMemo(() => {
     const m = new Map<string, number>()
     for (const l of lessons) m.set(l[2], (m.get(l[2]) ?? 0) + 1)
@@ -67,8 +66,8 @@ export function GraphBento({ lessons, graph }: { lessons: LessonRow[]; graph: Gr
         <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:20px_20px]" data-theme="dark">
           {graph && <GraphView graph={graph} interactive={false} />}
         </div>
-        <a href={href('/graph?m=Mars%20Climate%20Orbiter')} className="press absolute top-5 right-5 z-10 inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-[13px] font-medium text-black">
-          Explore <ArrowRight className="size-3.5" />
+        <a href={repo} className="press absolute top-5 right-5 z-10 inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-[13px] font-medium text-black">
+          Explore it locally <ArrowRight className="size-3.5" />
         </a>
       </Tile>
 

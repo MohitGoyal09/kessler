@@ -8,7 +8,7 @@ import { Empty, ErrorBox, Filter, Frame, ListHead, ListRow, ListSkeleton, Split,
 
 /** One row per centre, a dot per lesson by year (filled = mission lost or injury); dashed arcs join consecutive lessons at
  *  different centres: the references nobody wrote. Hover or focus a dot for a card; its arcs light up, the rest fade. */
-export function SiloMap({ lessons }: { lessons: Silo['lessons'] }) {
+export function SiloMap({ lessons, lessonHref = (n: string) => href(`/lessons/${n}`) }: { lessons: Silo['lessons']; lessonHref?: (n: string) => string }) {
   const [hover, setHover] = useState<string | null>(null)
   const first = (c: string) => Math.min(...lessons.filter((l) => l.center === c).map((l) => l.year))
   const rows = [...new Set(lessons.map((l) => l.center))].sort((a, b) => first(a) - first(b))
@@ -74,7 +74,7 @@ export function SiloMap({ lessons }: { lessons: Silo['lessons'] }) {
             return (
               <a
                 key={l.number}
-                href={href(`/lessons/${l.number}`)}
+                href={lessonHref(l.number)}
                 className="cursor-pointer outline-none"
                 aria-label={`LLIS-${l.number}, ${centre(l.center)}, ${l.year}: ${l.title}`}
                 onMouseEnter={() => setHover(l.number)}

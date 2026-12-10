@@ -10,7 +10,6 @@ import { go, useRoute } from '@/lib/router'
 import { chats } from '@/lib/chats'
 import { runs, titleFor } from '@/lib/runs'
 import { AskPage } from '@/pages/Ask'
-import { Landing } from '@/landing/Landing'
 import { CameBackPage } from '@/pages/CameBack'
 import { GraphPage } from '@/pages/GraphPage'
 import { LessonPage, LessonsPage } from '@/pages/Lessons'
@@ -149,16 +148,6 @@ export default function App() {
           <NewRun key={from ?? 'new'} running={running} error={runError} onRun={runPlan} onCancel={() => (runAbort.current?.abort(), setRunning(null))} initial={from ? (runs.get(from)?.plan ?? '') : draft} />
         </main>
       </div>
-    )
-
-  // The landing page owns the whole window: no sidebar, its own header.
-  if (!head || head === 'home')
-    return (
-      <TooltipProvider delayDuration={300} skipDelayDuration={200}>
-        <Landing />
-        <CommandPalette open={search} onOpenChange={setSearch} />
-        <Toaster position="bottom-right" />
-      </TooltipProvider>
     )
 
   return (

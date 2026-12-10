@@ -3,7 +3,6 @@ import { motion, useScroll, useTransform } from 'motion/react'
 import { useRef } from 'react'
 import { KesslerMark } from '@/components/brand/KesslerMark'
 import { Probe } from '@/components/Probe'
-import { href } from '@/lib/router'
 
 /** Footer: structure ported from Méschac Irung's Tailark footer on 21st.dev (brand column, link groups, bottom row),
  *  set on the dark stage, with a closing call to action and a wordmark that rises as you reach the end. */
@@ -15,11 +14,11 @@ export function Footer({ repo }: { repo: string }) {
     {
       title: 'Product',
       links: [
-        ['Run a pre-mortem', href('/new')],
-        ['Silos', href('/silos')],
-        ['Came back', href('/came-back')],
-        ['Knowledge graph', href('/graph')],
-        ['Ask the lessons', href('/ask')],
+        ['How it works', '#how'],
+        ['Silos', '#silos'],
+        ['Ask the lessons', '#ask'],
+        ['Knowledge graph', '#graph'],
+        ['Run it locally', '#run'],
       ],
     },
     {
@@ -50,8 +49,8 @@ export function Footer({ repo }: { repo: string }) {
               Read the record <span className="text-white/45">before you add to it.</span>
             </h2>
             <div className="mt-9 flex flex-wrap gap-3">
-              <a href={href('/new')} className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90">
-                Run a pre-mortem <ArrowRight className="size-4" />
+              <a href="#run" className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90">
+                Run it locally <ArrowRight className="size-4" />
               </a>
               <a href={repo} className="press inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-medium hover:border-white/50">
                 Read the code <ArrowUpRight className="size-4" />
@@ -63,7 +62,7 @@ export function Footer({ repo }: { repo: string }) {
 
         <div className="mt-24 grid gap-12 border-t border-white/10 pt-14 md:grid-cols-5">
           <div className="md:col-span-2">
-            <a href={href('/')} className="flex items-center gap-2.5 text-[20px] font-semibold tracking-[-0.02em]">
+            <a href="#top" className="flex items-center gap-2.5 text-[20px] font-semibold tracking-[-0.02em]">
               <KesslerMark className="size-8" /> Kessler
             </a>
             <p className="mt-4 max-w-[34ch] text-[14.5px] leading-[1.6] text-white/55">

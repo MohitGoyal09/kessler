@@ -2,8 +2,7 @@ import { ArrowRight, ArrowUpRight, Copy, Unlink } from "lucide-react";
 import { MotionConfig, motion, useScroll, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Chip } from "@/components/shell";
-import { api, type Graph, type StageEvent } from "@/lib/api";
-import { href } from "@/lib/router";
+import type { Graph, StageEvent } from "@/lib/api";
 import { cn, yearSpan } from "@/lib/utils";
 import { RunLive } from "@/pages/RunLive";
 import { SiloMap } from "@/pages/Silos";
@@ -130,16 +129,16 @@ function Hero() {
         </p>
         <div className="hero-in mt-9 flex flex-wrap gap-3 [animation-delay:220ms]">
           <a
-            href={href("/new")}
+            href="#run"
             className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90"
           >
-            Run a pre-mortem <ArrowRight className="size-4" />
+            Run it locally <ArrowRight className="size-4" />
           </a>
           <a
-            href={href("/silos")}
+            href={REPO}
             className="press inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-medium text-white hover:border-white/50"
           >
-            See the 637 silos
+            View on GitHub <ArrowUpRight className="size-4" />
           </a>
         </div>
       </motion.div>
@@ -167,13 +166,7 @@ const STEPS = [
 ] as const;
 
 export function Landing() {
-  const [graph, setGraph] = useState<Graph | null>(null);
-  useEffect(() => {
-    api.graph({ mission: "Mars Climate Orbiter" }).then(
-      (d) => setGraph(d.graph),
-      () => {},
-    );
-  }, []);
+  const graph = data.graph as Graph;
   return (
     <MotionConfig reducedMotion="user">
       <main className="min-h-dvh overflow-x-clip bg-[#050608] text-white">
@@ -296,7 +289,7 @@ export function Landing() {
               them. Hover a dot to read the lesson.
             </p>
             <div className="mt-10 overflow-x-auto rounded-[20px] bg-white p-2 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.35)]">
-              <SiloMap lessons={SILO.lessons} />
+              <SiloMap lessons={SILO.lessons} lessonHref={(n) => `https://llis.nasa.gov/lesson/${n}`} />
             </div>
           </div>
         </section>
@@ -325,10 +318,10 @@ export function Landing() {
                 names every lesson it used, and draws how they connect.
               </p>
               <a
-                href={href("/ask")}
+                href={`${REPO}/blob/main/app/agent.py`}
                 className="mt-7 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#4cc9e4] hover:underline"
               >
-                Ask a question <ArrowRight className="size-4" />
+                See the agent's tools <ArrowUpRight className="size-4" />
               </a>
             </div>
             <div className="-mr-5 sm:-mr-8 lg:mr-0">
@@ -354,7 +347,7 @@ export function Landing() {
               </h2>
             </Reveal>
             <div className="mt-12">
-              <GraphBento lessons={LESSONS} graph={graph} />
+              <GraphBento lessons={LESSONS} graph={graph} repo="#run" />
             </div>
           </div>
         </section>
@@ -386,10 +379,6 @@ export function Landing() {
                   with no API key, nothing leaves the machine. Every screen
                   shows the exact Cypher it ran.
                 </p>
-                <div className="mt-8 space-y-2.5">
-                  <CopyLine text="pip install -r requirements.txt && uvicorn app.server:app" />
-                  <CopyLine text="claude mcp add --transport http kessler http://localhost:8000/mcp/" />
-                </div>
               </div>
               <div className="grid min-w-0 grid-cols-2 border-t border-l border-black/15 sm:grid-cols-3 [&>*]:min-w-0">
                 {[
@@ -484,6 +473,41 @@ RETURN c.name, f.name, centers          // 637 silos`}</pre>
                     </span>
                   </div>
                 </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Run it locally: the conversion, since the product runs next to your plans, not on our server */}
+        <section id="run" aria-labelledby="runlocal-h" className="bg-[#050608]">
+          <div className="mx-auto grid max-w-[1320px] gap-12 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0">
+            <Reveal>
+              <h2 id="runlocal-h" className="text-[clamp(2.2rem,1.4rem+3vw,4rem)] leading-[1] font-semibold tracking-[-0.04em]">
+                Run it in two minutes. <span className="text-white/45">On your machine.</span>
+              </h2>
+              <p className="mt-6 max-w-[44ch] text-[16px] leading-[1.6] text-white/65">
+                Kessler runs next to your plans, not on our server. The graph ships in the repo; a free Gemini key adds plan reading, vector search and the agent, and everything else works without one.
+              </p>
+              <a href={REPO} className="press mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90">
+                View on GitHub <ArrowUpRight className="size-4" />
+              </a>
+            </Reveal>
+            <div className="space-y-4">
+              {[
+                ["Clone", `git clone ${REPO} && cd kessler`],
+                ["Install", "python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt"],
+                ["Run", "uvicorn app.server:app   # then open http://localhost:8000"],
+                ["Optional: connect any MCP client", "claude mcp add --transport http kessler http://localhost:8000/mcp/"],
+              ].map(([t, cmd], i) => (
+                <Reveal key={t} delay={i * 0.08} y={16}>
+                  <div className="flex items-center gap-3 text-[15px] font-medium">
+                    <span className="grid size-7 place-items-center rounded-full border border-white/20 text-[12px] tabular-nums">{i + 1}</span>
+                    {t}
+                  </div>
+                  <div className="mt-2.5" data-theme="dark">
+                    <CopyLine text={cmd} />
+                  </div>
+                </Reveal>
               ))}
             </div>
           </div>

@@ -9,6 +9,7 @@ import { useSidebar } from '@/hooks/useSidebar'
 import { useTheme } from '@/hooks/useTheme'
 import type { Query } from '@/lib/api'
 import { go, href } from '@/lib/router'
+import { KesslerMark } from '@/components/brand/KesslerMark'
 import { RunMenu } from '@/components/RunMenu'
 import { ago, useRuns } from '@/lib/runs'
 import { chats, useChats } from '@/lib/chats'
@@ -57,9 +58,7 @@ function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed =
         <Tooltip>
           <TooltipTrigger asChild>
             <button type="button" onClick={onToggle} aria-label="Expand sidebar" className="group press mb-3 grid size-9 place-items-center rounded-lg hover:bg-accent">
-              <span aria-hidden className="grid size-6 place-items-center rounded-md bg-primary text-[13px] font-semibold text-primary-foreground group-hover:hidden group-focus-visible:hidden">
-                K
-              </span>
+              <KesslerMark className="size-6 group-hover:hidden group-focus-visible:hidden" />
               <PanelLeftOpen className="hidden size-[18px] text-foreground group-hover:block group-focus-visible:block" strokeWidth={1.6} />
             </button>
           </TooltipTrigger>
@@ -70,9 +69,7 @@ function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed =
       ) : (
         <div className="mb-3 flex items-center gap-2">
           <a href={href('/')} onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-[15px] font-semibold" aria-label="Kessler home">
-            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-primary text-[13px] text-primary-foreground">
-              K
-            </span>
+            <KesslerMark className="size-6 shrink-0" />
             Kessler
           </a>
           {onToggle && (

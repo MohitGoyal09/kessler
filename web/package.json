@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:site": "vite build --config vite.site.config.ts && mv ../site/site.html ../site/index.html"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.4",
