@@ -2,6 +2,8 @@
 
 **Run your pre-mortem against fifty years of NASA mistakes.** Paste a mission plan, design review or test procedure. Hindsight walks a graph of NASA's 2,117 public lessons learned, stored in one embedded [Relate](https://relatedb.ai) file, and tells you what already went wrong with the same hardware, where it was learned, and whether the fix ever held.
 
+![A pre-mortem of a lunar rover plan: six ranked failure modes, flagged as silos and recurrences, with the lessons behind each](docs/screenshots/3-report.png)
+
 ## Use case
 
 NASA has written down what went wrong for fifty years: 2,117 lessons in its public Lessons Learned Information System (LLIS), from 20 centres. The lessons are there; the connections are not. In the whole system, only **16** lessons reference another lesson. The same connector failure gets written up at Kennedy, then at Goddard, then at JPL, by people who never saw each other's report.
@@ -57,10 +59,25 @@ Relate features used:
 - **Read-only connections with a statement timeout**, one owner thread per connection (Relate connections are thread-affine). The agent's free-form Cypher tool is checked by Relate's own `classify()` and must be a pure read.
 - **Every answer shows its Cypher.** The UI's Cypher tab lists the exact statements and parameters behind each pre-mortem, silo list or agent step, to rerun against the `.rl` file.
 - **MCP server** with the same 9 read-only tools, for any MCP client.
+- **Streaming:** `/api/premortem/stream` sends one Server-Sent Event per pipeline stage (plan read, graph match, lessons, risks), which the UI draws live.
 
 ## Eval: would Hindsight have warned them?
 
 *(filled in from `eval/RESULTS.md` after the held-out run)*
+
+## What you can do in the app
+
+| Screen | What it shows | The graph behind it |
+|---|---|---|
+| **New pre-mortem** | Paste or upload a plan; it runs live, stage by stage: the words it read, the graph nodes they matched, how many lessons match and where they were written, then the ranked risks ([screenshot](docs/screenshots/2-live.png)). | `INVOLVES`, `KIND_OF`, `AFFECTS`, `DURING`, `ABOUT`, plus the vector index |
+| **Run report** | Each failure mode with its lessons, the centres that learned it, a Silo / Came back flag, checks for your review and why each lesson applies. Share link, Markdown memo, print. | `FAILED_BY`, `FROM`, `REFERENCES` |
+| **Knowledge graph** | The graph around any component or mission, searchable, with a legend that counts and toggles every node and relation type ([screenshot](docs/screenshots/4-graph.png)). | all of the above, drawn with React Flow |
+| **Silos** | 637 problems learned at 3+ centres with no lesson citing another; a centre-by-year map of who learned it when ([screenshot](docs/screenshots/5-silos.png)). | `INVOLVES`/`KIND_OF` × `FAILED_BY` × `FROM`, minus `REFERENCES` |
+| **Came back** | A lesson with no evidence its fix worked, then a later mishap with the same component and failure: the fix it recommended next to what happened ([screenshot](docs/screenshots/6-came-back.png)). | `recurrence_control`, `INVOLVES`, `FAILED_BY`, `REFERENCES` |
+| **Ask** | A Gemini agent with 9 read-only graph tools. Every step shows its Cypher; every answer cites lessons and draws how they connect. Chats are kept in the sidebar. | tools in `app/graph_tools.py` |
+| **Lessons** | Search all 2,117 lessons, or browse by failure mode or centre; each lesson shows its graph tags and the lessons elsewhere it should have cited. | full-text index + graph |
+
+Every screen has a **Cypher** button in its header listing the exact read-only queries behind it (press `` ` ``), so a judge can rerun any of them against `data/lessons.rl`.
 
 ## Setup and run
 
@@ -74,7 +91,7 @@ cp .env.example .env            # optional: put your GEMINI_API_KEY in .env
 uvicorn app.server:app --port 8000
 ```
 
-Open http://localhost:8000. The web UI is prebuilt into `app/static`, so no Node.js is needed. Try a sample plan on the home screen, then the Silos and Came back views in the left rail.
+Open http://localhost:8000. The web UI is prebuilt into `app/static`, so no Node.js is needed. Pick a sample plan on the home screen (or paste your own) and press ⌘↵; then try the Knowledge graph, Silos and Came back views in the sidebar. Press `?` for keyboard shortcuts.
 
 Without the UI:
 
@@ -94,9 +111,15 @@ db.execute("MATCH (l:Lesson)-[:ABOUT]->(:Mission {name:'Mars Climate Orbiter'}) 
 
 **MCP:** `claude mcp add --transport http hindsight http://localhost:8000/mcp/` exposes `premortem`, `find_silos`, `find_recurrences` and six more read-only tools. **Tests:** `pip install -r requirements-dev.txt && pytest -q`.
 
-To change the UI: `cd web && npm install && npm run dev` (proxies the API on port 8766), then `npm run build` to rebuild `app/static`. Stack: React, Tailwind, Radix, Motion, React Flow.
+To change the UI: `cd web && npm install && npm run dev` (proxies the API on port 8766), then `npm run build` to rebuild `app/static`. Stack: React, Tailwind, Radix (shadcn/ui), Motion, React Flow, cmdk.
 
 The server is built to run locally: it answers only for `localhost` and refuses cross-site writes. There is no login or rate limit, so add both before exposing it on a network.
+
+## Where the data lives
+
+- **The Relate store:** [`data/lessons.rl`](data/lessons.rl), one file, about 76 MB, committed. The app opens it read-only; open it yourself with `relate.connect("data/lessons.rl", read_only=True)` or the Relate CLI.
+- **What built it:** `data/raw/llis_lessons.json.gz` (the LLIS snapshot), `data/extracted.jsonl` (Gemini's tags per lesson) and `data/embeddings.json.gz` (768-d vectors), all committed, plus `pipeline/build_graph.py`.
+- **Runs and chats** you make in the UI stay in your browser's local storage; nothing is written back to the store.
 
 ## Rebuild the data
 

@@ -8,11 +8,10 @@ work/
 .venv/
 .DS_Store
 web/node_modules/
-web/.impeccable/hook.cache.json
-.impeccable/hook.cache.json
+web/.impeccable/
+.impeccable/
 .gstack/
 data/raw/*.json
 !data/extracted.jsonl
 data/extract.log
-app/static/
 web/node_modules/

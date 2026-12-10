@@ -55,3 +55,29 @@ def test_premortem_stream_reports_short_plan_as_result_error():
     r = client.post("/api/premortem/stream", json={"plan": "x"}, headers={"origin": "http://localhost:8000"})
     last = json.loads([line for line in r.text.split("\n") if line.startswith("data:")][-1][5:])
     assert last["type"] == "result" and "error" in last["result"]
+
+
+def test_oversized_json_body_is_refused():
+    r = client.post("/api/premortem", content=b"{" + b" " * 1_100_000 + b"}",
+                    headers={"origin": "http://localhost:8000", "content-type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_stream_refuses_when_all_slots_are_busy():
+    from app import server
+
+    taken = [server._STREAM_SLOTS.acquire(blocking=False) for _ in range(3)]
+    try:
+        r = client.post("/api/premortem/stream", json={"plan": "x" * 50}, headers={"origin": "http://localhost:8000"})
+        assert r.status_code == 429
+    finally:
+        for ok in taken:
+            if ok:
+                server._STREAM_SLOTS.release()
+
+
+def test_internal_errors_are_not_echoed():
+    from app.server import _public_error
+
+    assert _public_error(ValueError("as_of must be YYYY-MM-DD")) == "as_of must be YYYY-MM-DD"
+    assert "secret/path" not in _public_error(RuntimeError("relate: secret/path/lessons.rl failed"))

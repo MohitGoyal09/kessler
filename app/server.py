@@ -1,8 +1,10 @@
 """FastAPI server: streaming agent, direct graph endpoints, MCP at /mcp, and the static UI."""
 import contextlib
 import json
+import logging
 import queue
 import threading
+import time
 import os
 from pathlib import Path
 
@@ -14,7 +16,7 @@ if _env.exists():
             _k, _v = _line.split("=", 1)
             os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 
-from fastapi import FastAPI, Form, Request, UploadFile  # noqa: E402
+from fastapi import HTTPException, FastAPI, Form, Request, UploadFile  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from starlette.middleware.trustedhost import TrustedHostMiddleware  # noqa: E402
@@ -69,15 +71,27 @@ def health():
     try:
         return {"ok": True, "stats": gt.stats(), "model": llm.MODEL, "agent": llm.has_key(), "store": STORE.name}
     except Exception as e:
-        return JSONResponse({"ok": False, "error": str(e)}, status_code=503)
+        return JSONResponse({"ok": False, "error": _public_error(e)}, status_code=503)
 
 
 MAX_MESSAGE_CHARS = 20_000
 MAX_UPLOAD_BYTES = 5_000_000
+MAX_JSON_BYTES = 1_000_000
+log = logging.getLogger("hindsight")
+
+
+def _public_error(e: Exception) -> str:
+    """What a client may see: our own input errors verbatim, anything else only as a generic line (full trace in the log)."""
+    if isinstance(e, (ValueError, TimeoutError)):
+        return str(e)[:300]
+    log.exception("request failed")
+    return "Internal error while querying the graph (details in the server log)."
 
 
 async def _json(req):
-    """Request body as a dict; anything else (array, string, bad JSON) becomes an empty dict."""
+    """Request body as a dict; anything else (array, string, bad JSON) becomes an empty dict. Bodies over 1 MB are refused."""
+    if int(req.headers.get("content-length") or 0) > MAX_JSON_BYTES:
+        raise HTTPException(status_code=413, detail="Request body too large")
     try:
         body = await req.json()
     except ValueError:
@@ -112,7 +126,7 @@ def _wrap(fn, **kw):
     try:
         return JSONResponse(json.loads(json.dumps(with_queries(fn, **kw), default=str)))
     except Exception as e:
-        return JSONResponse({"error": str(e)}, status_code=400)
+        return JSONResponse({"error": _public_error(e)}, status_code=400)
 
 
 @app.post("/api/premortem")
@@ -122,27 +136,58 @@ async def premortem_api(req: Request):
                                    as_of=str(body.get("as_of") or "") or None)
 
 
+_STREAM_SLOTS = threading.BoundedSemaphore(3)  # at most 3 streamed pre-mortems at once; more get a 429
+_STREAM_DEADLINE_S = 180
+
+
+class _Cancelled(Exception):
+    pass
+
+
 @app.post("/api/premortem/stream")
 async def premortem_stream(req: Request):
-    """Same pre-mortem, streamed: one event per finished stage, then the full result (Server-Sent Events)."""
+    """Same pre-mortem, streamed: one event per finished stage, then the full result (Server-Sent Events).
+    A closed connection or the deadline cancels the run at its next stage instead of letting it finish unseen."""
     body = await _json(req)
     plan, as_of = str(body.get("plan", "")), str(body.get("as_of") or "") or None
+    if not _STREAM_SLOTS.acquire(blocking=False):
+        return JSONResponse({"error": "Too many pre-mortems running; try again in a moment."}, status_code=429)
     events: queue.Queue = queue.Queue()
+    cancel = threading.Event()
+    deadline = time.monotonic() + _STREAM_DEADLINE_S
+
+    def progress(stage, data):
+        if cancel.is_set() or time.monotonic() > deadline:
+            raise _Cancelled()
+        events.put({"type": "stage", "stage": stage, **data})
 
     def work():
         try:
-            res = with_queries(premortem, plan=plan, as_of=as_of,
-                               progress=lambda stage, data: events.put({"type": "stage", "stage": stage, **data}))
+            res = with_queries(premortem, plan=plan, as_of=as_of, progress=progress)
             events.put({"type": "result", "result": res})
+        except _Cancelled:
+            events.put({"type": "error", "message": "Cancelled or timed out."})
         except Exception as e:  # surfaced to the client as an error event, never a hung stream
-            events.put({"type": "error", "message": str(e)})
-        events.put(None)
+            events.put({"type": "error", "message": _public_error(e)})
+        finally:
+            _STREAM_SLOTS.release()
+            events.put(None)
 
     threading.Thread(target=work, daemon=True).start()
 
     def stream():
-        while (ev := events.get()) is not None:
-            yield f"data: {json.dumps(ev, default=str)}\n\n"
+        try:
+            while True:
+                try:
+                    ev = events.get(timeout=10)
+                except queue.Empty:
+                    yield ": keep-alive\n\n"  # a write to a closed socket ends this generator, which cancels the run
+                    continue
+                if ev is None:
+                    return
+                yield f"data: {json.dumps(ev, default=str)}\n\n"
+        finally:
+            cancel.set()
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
