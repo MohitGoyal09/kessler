@@ -386,11 +386,8 @@ mark.hit {
     transform: translateX(3px);
   }
 }
-.probe-beacon {
-  animation: pulse-text 2.4s ease-in-out infinite;
-}
 .probe-scan .probe-beacon {
-  animation-duration: 0.8s;
+  animation: pulse-text 0.8s ease-in-out infinite; /* only while a run is actually working */
 }
 
 @media (prefers-reduced-motion: reduce) {
