@@ -11,7 +11,7 @@ import { Cascade } from "./Cascade";
 import { EvalSection } from "./EvalSection";
 import { HowItWorks } from "./HowItWorks";
 import { Footer } from "./Footer";
-import { Nav } from "./Nav";
+import { GitHubIcon, Nav } from "./Nav";
 import { Reveal } from "./Reveal";
 import { GraphBento } from "./GraphBento";
 import data from "./data.json";
@@ -76,14 +76,15 @@ function Hero() {
       >
         <h1
           id="hero-h"
-          className="hero-in max-w-[14ch] text-[clamp(3rem,1.6rem+6vw,7rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
+          className="hero-in max-w-[16ch] text-[clamp(3rem,1.6rem+6vw,7rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
         >
-          NASA learned it.{" "}
-          <span className="text-white/45">Then learned it again.</span>
+          Find the failure{" "}
+          <span className="block text-white/45">NASA already learned.</span>
         </h1>
         <p className="hero-in mt-7 max-w-[46ch] text-[clamp(1.05rem,0.95rem+0.4vw,1.25rem)] leading-[1.55] text-white/70 [animation-delay:120ms]">
-          Check your mission plan against fifty years of NASA lessons learned,
-          before the same failure happens twice.
+          Paste a mission plan. Kessler checks it against 2,117 NASA lessons
+          learned and shows where each risk happened before, and whether the
+          fix held.
         </p>
         <div className="hero-in mt-9 flex flex-wrap gap-3 [animation-delay:220ms]">
           <a
@@ -96,7 +97,7 @@ function Hero() {
             href={REPO}
             className="press inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-medium text-white hover:border-white/50"
           >
-            View on GitHub <ArrowUpRight className="size-4" />
+            <GitHubIcon className="size-[18px]" /> View on GitHub
           </a>
         </div>
       </motion.div>
@@ -334,7 +335,7 @@ RETURN c.name, f.name, centers          // 637 silos`}</pre></figure>
                 Kessler runs next to your plans, not on our server. The graph ships in the repo; a free Gemini key adds plan reading, vector search and the agent, and everything else works without one.
               </p>
               <a href={REPO} className="press mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90">
-                View on GitHub <ArrowUpRight className="size-4" />
+                <GitHubIcon className="size-[18px]" /> View on GitHub
               </a>
             </Reveal>
             <div className="space-y-4">
