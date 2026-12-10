@@ -4,7 +4,8 @@
    red = mission lost / injury, green = fix verified. Light by default, dark as a toggle. See DESIGN.md. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-:root {
+:root,
+[data-theme="light"] {
   --background: #ffffff;
   --foreground: #0a0a0a;
   --sidebar: #fafafa;
@@ -47,7 +48,8 @@
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+[data-theme="dark"] {
   --background: #0a0a0a;
   --foreground: #fafafa;
   --sidebar: #0f0f0f;
@@ -320,6 +322,35 @@ mark.hit {
   display: none;
 }
 
+/* Magic UI marquee */
+.animate-marquee {
+  animation: marquee var(--duration) linear infinite;
+}
+.animate-marquee-vertical {
+  animation: marquee-vertical var(--duration) linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+  }
+}
+@keyframes marquee-vertical {
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+  }
+}
+
+/* Landing H1: entrance in CSS so it is painted at first frame (LCP), never held back by JS. */
+.hero-in {
+  animation: hero-in 900ms var(--ease-out) both;
+}
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
 /* Probe, the mascot: drifts while idle, blinks now and then, scans while a run is working. */
 .probe-float {
   animation: probe-float 5s ease-in-out infinite;
@@ -363,6 +394,9 @@ mark.hit {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-in,
+  .animate-marquee,
+  .animate-marquee-vertical,
   .probe-float,
   .probe-eye,
   .probe-beacon,

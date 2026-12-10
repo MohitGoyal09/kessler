@@ -8,7 +8,7 @@ import { Empty, ErrorBox, Filter, Frame, ListHead, ListRow, ListSkeleton, Split,
 
 /** One row per centre, a dot per lesson by year (filled = mission lost or injury); dashed arcs join consecutive lessons at
  *  different centres: the references nobody wrote. Hover or focus a dot for a card; its arcs light up, the rest fade. */
-function SiloMap({ lessons }: { lessons: Silo['lessons'] }) {
+export function SiloMap({ lessons }: { lessons: Silo['lessons'] }) {
   const [hover, setHover] = useState<string | null>(null)
   const first = (c: string) => Math.min(...lessons.filter((l) => l.center === c).map((l) => l.year))
   const rows = [...new Set(lessons.map((l) => l.center))].sort((a, b) => first(a) - first(b))

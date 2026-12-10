@@ -1,0 +1,155 @@
+.ks-ask .ss-stage {
+  overflow: hidden;
+  background: transparent;
+}
+
+/* Pinned top and sides, running off the bottom just under the composer */
+.ks-ask .ks-ask-win {
+  position: absolute;
+  top: 20px;
+  left: 40px;
+  width: 560px;
+  height: 460px;
+}
+
+.ks-ask .ks-ask-body {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  padding: 16px 20px 44px;
+  background: var(--ss-surface);
+}
+
+.ks-ask .ks-ask-thread {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 0;
+  padding-bottom: 16px;
+  overflow: hidden;
+}
+
+.ks-ask .ks-ask-q {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ks-ask .ks-ask-q .ss-text {
+  max-width: 80%;
+  white-space: normal;
+  text-wrap: pretty;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--ss-ink-1);
+  color: var(--ss-text-strong);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ks-ask .ks-ask-step {
+  display: grid;
+  grid-template-columns: 6px auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.ks-ask .ks-ask-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ss-text);
+  animation: ks-ask-pulse 0.9s ease-in-out infinite;
+}
+.ks-ask .ks-ask-step[data-done] .ks-ask-dot {
+  animation: none;
+  background: var(--ss-text-strong);
+}
+@keyframes ks-ask-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.ks-ask .ks-ask-step-name {
+  color: var(--ss-text-strong);
+  font-weight: 500;
+}
+.ks-ask .ks-ask-step-arg {
+  color: var(--ss-text);
+}
+.ks-ask .ks-ask-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--ss-text);
+}
+.ks-ask .ks-ask-mono-strong {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  color: var(--ss-text-strong);
+}
+
+.ks-ask .ks-ask-a {
+  display: grid;
+  gap: 10px;
+}
+
+.ks-ask .ks-ask-stream {
+  color: var(--ss-text-strong);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ks-ask .ks-ask-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  opacity: 0;
+  translate: 0 4px;
+  transition:
+    opacity 0.35s ease,
+    translate 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ks-ask .ks-ask-sources[data-on] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.ks-ask .ks-ask-source {
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+  color: var(--ss-text);
+  font-size: 11px;
+}
+
+/* The one colour: the silo flag, as in the app */
+.ks-ask .ks-ask-silo {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #18204a;
+  color: #9fb2ff;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ks-ask .ss-stage[data-layout='compact'] .ks-ask-win {
+  left: 16px;
+  width: 326px;
+  height: 560px;
+}
+.ks-ask .ss-stage[data-layout='compact'] .ks-ask-step {
+  grid-template-columns: 6px 1fr auto;
+}
+.ks-ask .ss-stage[data-layout='compact'] .ks-ask-step-arg {
+  display: none;
+}
+
+.ks-ask .ks-ask-past {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ks-ask .ks-ask-past-q {
+  justify-self: end;
+}

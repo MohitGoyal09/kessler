@@ -47,7 +47,7 @@ function Point({ n, title, center, year, label, excerptLabel, excerpt, chip }: {
   )
 }
 
-function PairDetail({ r }: { r: Recurrence }) {
+export function PairDetail({ r }: { r: Recurrence }) {
   const a = useLesson(r.earlier)
   const b = useLesson(r.later)
   const gap = r.later_year - r.earlier_year

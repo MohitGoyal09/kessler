@@ -114,12 +114,21 @@ interface Props {
   asOf: string | null;
   events: StageEvent[];
   done: boolean;
-  onCancel: () => void;
+  onCancel?: () => void;
+  /** Card only, no page header: for embedding (the landing page replay). */
+  bare?: boolean;
 }
 
 /** A pre-mortem as it happens (pattern: Perplexity/Linear progressive steps): each stage appears when the server finishes
  *  it, with the evidence it produced: the words read, the graph nodes matched, the lessons and centres found, the risks. */
-export function RunLive({ plan, asOf, events, done, onCancel }: Props) {
+export function RunLive({
+  plan,
+  asOf,
+  events,
+  done,
+  onCancel,
+  bare = false,
+}: Props) {
   const get = <S extends StageEvent["stage"]>(s: S) =>
     events.find((e) => e.stage === s) as Of<S> | undefined;
   const profile = get("profile");
@@ -143,34 +152,45 @@ export function RunLive({ plan, asOf, events, done, onCancel }: Props) {
         "Ranking the risks…",
       ][stage];
   return (
-    <div className="mx-auto w-full max-w-[760px] px-4 py-12 sm:px-6">
-      <div className="flex items-center gap-4">
-        <Probe size={56} busy={!done} />
-        <div className="min-w-0">
-          <h1
-            className="text-[24px] leading-tight font-semibold tracking-[-0.02em]"
-            aria-live="polite"
-          >
-            {heading}
-          </h1>
-          <p className="mt-1 text-[13.5px] text-muted-foreground">
-            Checking your plan against NASA's lessons learned
-            {asOf ? `, written before ${asOf}` : ""}.
-          </p>
+    <div
+      className={
+        bare ? "w-full" : "mx-auto w-full max-w-[760px] px-4 py-12 sm:px-6"
+      }
+    >
+      {!bare && (
+        <div className="flex items-center gap-4">
+          <Probe size={56} busy={!done} />
+          <div className="min-w-0">
+            <h1
+              className="text-[24px] leading-tight font-semibold tracking-[-0.02em]"
+              aria-live="polite"
+            >
+              {heading}
+            </h1>
+            <p className="mt-1 text-[13.5px] text-muted-foreground">
+              Checking your plan against NASA's lessons learned
+              {asOf ? `, written before ${asOf}` : ""}.
+            </p>
+          </div>
+          {!done && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-auto h-9 shrink-0"
+              onClick={onCancel}
+            >
+              Cancel
+            </Button>
+          )}
         </div>
-        {!done && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="ml-auto h-9 shrink-0"
-            onClick={onCancel}
-          >
-            Cancel
-          </Button>
-        )}
-      </div>
+      )}
 
-      <ol className="mt-9 rounded-[20px] border border-border bg-card p-6 shadow-lift">
+      <ol
+        className={cn(
+          !bare && "mt-9",
+          "rounded-[20px] border border-border bg-card p-6 shadow-lift",
+        )}
+      >
         <Step n={1} title="Read the plan" state={state(0)}>
           <MarkedPlan text={plan} terms={profile?.components ?? []} />
           {profile &&
