@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "build:site": "vite build --config vite.site.config.ts && mv ../site/site.html ../site/index.html",
-    "deploy:site": "npm run build:site && cd ../site && vercel deploy --prod --yes"
+    "deploy:site": "npm run build:site && cd ../site && vercel link --yes --project kessler >/dev/null 2>&1 && rm -f .env.local && vercel deploy --prod --yes"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.4",
