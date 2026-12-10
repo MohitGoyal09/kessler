@@ -43,26 +43,43 @@ function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, 
   const item = cn('press flex h-9 items-center gap-2.5 rounded-lg text-[13.5px] font-medium text-fg-2 hover:bg-accent hover:text-foreground', collapsed ? 'w-9 justify-center' : 'px-2.5')
   return (
     <div className={cn('flex h-full flex-col gap-0.5', collapsed ? 'items-center px-2.5 py-3' : 'p-3')}>
-      <div className={cn('mb-3 flex items-center', collapsed ? 'flex-col gap-2' : 'gap-2')}>
-        <a href={href('/')} onClick={onNavigate} className={cn('flex min-w-0 items-center gap-2.5 py-1.5 text-[15px] font-semibold', !collapsed && 'flex-1 px-2')} aria-label="Hindsight home">
-          <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-primary text-[13px] text-primary-foreground">
-            H
-          </span>
-          {!collapsed && 'Hindsight'}
-        </a>
-        {onToggle && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button type="button" onClick={onToggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="press grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
-                {collapsed ? <PanelLeftOpen className="size-4" strokeWidth={1.6} /> : <PanelLeftClose className="size-4" strokeWidth={1.6} />}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              {collapsed ? 'Expand' : 'Collapse'} <Kbd className="ml-1">⌘B</Kbd>
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </div>
+      {collapsed && onToggle ? (
+        // Collapsed: one slot. The logo turns into the expand button on hover or focus (pattern: ChatGPT, Claude).
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button type="button" onClick={onToggle} aria-label="Expand sidebar" className="group press mb-3 grid size-9 place-items-center rounded-lg hover:bg-accent">
+              <span aria-hidden className="grid size-6 place-items-center rounded-md bg-primary text-[13px] font-semibold text-primary-foreground group-hover:hidden group-focus-visible:hidden">
+                H
+              </span>
+              <PanelLeftOpen className="hidden size-[18px] text-foreground group-hover:block group-focus-visible:block" strokeWidth={1.6} />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">
+            Expand <Kbd className="ml-1">⌘B</Kbd>
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <div className="mb-3 flex items-center gap-2">
+          <a href={href('/')} onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-[15px] font-semibold" aria-label="Hindsight home">
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-primary text-[13px] text-primary-foreground">
+              H
+            </span>
+            Hindsight
+          </a>
+          {onToggle && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" onClick={onToggle} aria-label="Collapse sidebar" className="press grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <PanelLeftClose className="size-4" strokeWidth={1.6} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                Collapse <Kbd className="ml-1">⌘B</Kbd>
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
+      )}
       <NavTip show={collapsed} label="Search (⌘K)">
         <button
           type="button"
