@@ -82,9 +82,10 @@ function Hero() {
           NASA learned it.{" "}
           <span className="text-white/45">Then learned it again.</span>
         </h1>
-        <p className="hero-in mt-7 max-w-[46ch] text-[clamp(1.05rem,0.95rem+0.4vw,1.25rem)] leading-[1.55] text-white/70 [animation-delay:120ms]">
-          Check your mission plan against fifty years of NASA lessons learned,
-          before the same failure happens twice.
+        <p className="hero-in mt-7 max-w-[50ch] text-[clamp(1.05rem,0.95rem+0.4vw,1.25rem)] leading-[1.55] text-white/70 [animation-delay:120ms]">
+          One centre learns a lesson. The next never hears it. Kessler checks
+          your mission plan against all 2,117 NASA lessons learned, so you see
+          the failure before it happens again.
         </p>
         <div className="hero-in mt-9 flex flex-wrap gap-3 [animation-delay:220ms]">
           <a
