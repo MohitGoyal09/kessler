@@ -3,35 +3,38 @@ import { twMerge } from 'tailwind-merge'
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs))
 
-export type Tone = 'danger' | 'warn' | 'ok' | 'neutral'
+export type Tone = 'risk' | 'recur' | 'ok' | 'link' | 'neutral'
 
 export const toneText: Record<Tone, string> = {
-  danger: 'text-danger',
-  warn: 'text-warn',
+  risk: 'text-risk',
+  recur: 'text-recur',
   ok: 'text-ok',
-  neutral: 'text-neutral',
+  link: 'text-link',
+  neutral: 'text-muted-foreground',
 }
 
 export const toneSoft: Record<Tone, string> = {
-  danger: 'bg-danger-soft text-danger',
-  warn: 'bg-warn-soft text-warn',
+  risk: 'bg-risk-soft text-risk',
+  recur: 'bg-recur-soft text-recur',
   ok: 'bg-ok-soft text-ok',
-  neutral: 'bg-neutral-soft text-neutral',
+  link: 'bg-link-soft text-link',
+  neutral: 'bg-muted text-muted-foreground',
 }
 
 export const toneVar: Record<Tone, string> = {
-  danger: 'var(--danger)',
-  warn: 'var(--warn)',
+  risk: 'var(--risk)',
+  recur: 'var(--recur)',
   ok: 'var(--ok)',
-  neutral: 'var(--neutral)',
+  link: 'var(--link)',
+  neutral: 'var(--faint)',
 }
 
 export const SEVERE = ['Injury or fatality', 'Loss of mission or vehicle']
 
 export function consequenceTone(c?: string | null): Tone {
   if (!c) return 'neutral'
-  if (SEVERE.includes(c)) return 'danger'
-  if (c.startsWith('Mission or test') || c.startsWith('Hardware')) return 'warn'
+  if (SEVERE.includes(c)) return 'risk'
+  if (c.startsWith('Mission or test') || c.startsWith('Hardware')) return 'recur'
   return 'neutral'
 }
 

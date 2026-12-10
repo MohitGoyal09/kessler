@@ -94,6 +94,8 @@ export interface Premortem {
   }
   as_of?: string | null
   retrieval: string
+  n_matched?: number
+  n_centers?: number
   risks: Risk[]
   lessons: Lesson[]
   graph?: Graph
@@ -163,7 +165,7 @@ export interface Health {
 
 export type AgentEvent =
   | { type: 'tool_call'; id: string; name: string; input: Record<string, unknown> }
-  | { type: 'tool_result'; id: string; name: string; summary: string; graph?: Graph | null; queries?: Query[] | null; premortem?: Premortem }
+  | { type: 'tool_result'; id: string; name: string; summary: string; graph?: Graph | null; queries?: Query[] | null; premortem?: Premortem; ms?: number }
   | { type: 'text'; delta: string }
   | { type: 'done'; graph: Graph; usage: { input_tokens: number; output_tokens: number } }
   | { type: 'error'; message: string }
@@ -207,7 +209,7 @@ export const api = {
   silos: (p: { component?: string; subsystem?: string; min_centers?: number } = {}) => getJSON<Silos>(`/api/silos?${q({ ...p, limit: 20 })}`),
   recurrences: (p: { component?: string; failure_mode?: string } = {}) => getJSON<Recurrences>(`/api/recurrences?${q({ ...p, limit: 20 })}`),
   lesson: (n: string) => getJSON<LessonDetail>(`/api/lesson?${q({ n })}`),
-  search: (text: string) => getJSON<{ results: Lesson[] }>(`/api/search?${q({ q: text, limit: 8 })}`),
+  search: (text: string, limit = 8) => getJSON<{ results: Lesson[] }>(`/api/search?${q({ q: text, limit })}`),
 }
 
 /** Stream the agent's events (server-sent events over a POST). */

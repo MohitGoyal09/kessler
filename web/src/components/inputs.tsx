@@ -1,10 +1,11 @@
 import { ArrowUp, CalendarClock, FileUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { cn } from '../lib/utils'
-import { Button, Spinner } from './ui'
+import { Spinner } from '@/components/primitives'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 /** Auto-growing question box. Enter sends, Shift+Enter adds a line. */
-export function Composer({ onSend, busy, placeholder, autoFocus }: { onSend: (q: string) => void; busy: boolean; placeholder: string; autoFocus?: boolean }) {
+export function Composer({ onSend, busy, placeholder }: { onSend: (q: string) => void; busy: boolean; placeholder: string }) {
   const [value, setValue] = useState('')
   const ref = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
@@ -20,12 +21,11 @@ export function Composer({ onSend, busy, placeholder, autoFocus }: { onSend: (q:
     setValue('')
   }
   return (
-    <div className="flex items-end gap-2 rounded-2xl border border-rule bg-surface p-2 pl-4 shadow-card transition-[border-color,box-shadow] duration-150 focus-within:border-rule-strong focus-within:shadow-lift focus-within:ring-2 focus-within:ring-focus/15">
+    <div className="flex items-end gap-2 rounded-xl border border-input bg-card p-2 pl-4 shadow-card transition-[border-color,box-shadow] duration-150 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
       <textarea
         ref={ref}
         rows={1}
         value={value}
-        autoFocus={autoFocus}
         aria-label="Question"
         placeholder={placeholder}
         onChange={(e) => setValue(e.target.value)}
@@ -35,9 +35,9 @@ export function Composer({ onSend, busy, placeholder, autoFocus }: { onSend: (q:
             send()
           }
         }}
-        className="min-h-9 flex-1 resize-none bg-transparent py-2 text-[15px] text-ink outline-none focus-visible:outline-none placeholder:text-faint"
+        className="min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-[15px] outline-none placeholder:text-faint focus-visible:outline-none"
       />
-      <Button variant="primary" className="size-9 shrink-0 rounded-xl px-0" onClick={send} disabled={!value.trim() || busy} aria-label="Ask">
+      <Button size="icon" className="size-10 shrink-0 rounded-lg" onClick={send} disabled={!value.trim() || busy} aria-label="Ask">
         {busy ? <Spinner /> : <ArrowUp className="size-4" />}
       </Button>
     </div>
@@ -75,22 +75,27 @@ export const SAMPLE_PLANS: SamplePlan[] = [
   },
 ]
 
-/** Paste a plan or upload a file, optionally "as of" a date; both go to the pre-mortem. */
+/** The one primary input: paste a plan or upload a file, optionally "as of" a date. */
 export function PlanInput({ onText, onFile, busy, initial }: { onText: (t: string, asOf: string | null) => void; onFile: (f: File, asOf: string | null) => void; busy: boolean; initial?: string }) {
   const [text, setText] = useState(initial ?? '')
   const [asOf, setAsOf] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+  const ready = text.trim().length >= 40
   return (
-    <div className="rounded-2xl border border-rule bg-surface shadow-card transition-[border-color,box-shadow] duration-150 focus-within:border-rule-strong focus-within:shadow-lift focus-within:ring-2 focus-within:ring-focus/15">
+    <div className="overflow-hidden rounded-xl border border-input bg-card shadow-card transition-[border-color,box-shadow] duration-150 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+      <label htmlFor="plan" className="sr-only">
+        Plan text
+      </label>
       <textarea
+        id="plan"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        rows={6}
-        aria-label="Plan text"
-        placeholder="Paste a mission plan, design review, test or operations procedure. Hindsight finds what NASA already learned the hard way."
-        className="block w-full resize-none rounded-t-2xl bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed text-ink outline-none focus-visible:outline-none placeholder:text-faint"
+        rows={7}
+        placeholder="Describe what you will build, test or operate: the hardware, the software, the activity and the phase."
+        className="block w-full resize-y bg-transparent px-4 pt-4 pb-2 text-[15.5px] leading-relaxed outline-none placeholder:text-faint focus-visible:outline-none"
       />
-      <div className="flex flex-wrap items-center gap-1.5 px-2.5 pb-2">
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
+        <span className="text-[13px] text-muted-foreground">Try:</span>
         {SAMPLE_PLANS.map((s) => (
           <button
             key={s.label}
@@ -98,30 +103,30 @@ export function PlanInput({ onText, onFile, busy, initial }: { onText: (t: strin
             title={s.note}
             disabled={busy}
             onClick={() => (setText(s.plan), setAsOf(s.asOf ?? ''))}
-            className="press rounded-full border border-rule px-2.5 py-1 text-[12px] text-muted hover:border-rule-strong hover:text-ink"
+            className="press h-8 rounded-md bg-muted px-2.5 text-[13px] text-foreground hover:bg-accent disabled:opacity-50"
           >
             {s.label}
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-rule px-2.5 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/40 px-3 py-2.5">
         <input ref={fileRef} type="file" accept=".docx,.pdf,.txt,.md" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0], asOf || null)} />
-        <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
-          <FileUp className="size-3.5" /> Upload .docx, .pdf or .txt
+        <Button variant="ghost" className="h-10" onClick={() => fileRef.current?.click()} disabled={busy}>
+          <FileUp className="size-4" /> Upload .docx, .pdf or .txt
         </Button>
-        <label className={cn('inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] text-muted', asOf && 'bg-warn-soft text-warn')}>
-          <CalendarClock className="size-3.5" />
-          <span>As of</span>
+        <label className={cn('inline-flex h-10 items-center gap-2 rounded-md px-3 text-[13.5px]', asOf ? 'bg-recur-soft text-recur' : 'text-muted-foreground')}>
+          <CalendarClock className="size-4 shrink-0" />
+          As of
           <input
             type="date"
             value={asOf}
             min="1960-01-01"
             onChange={(e) => setAsOf(e.target.value)}
             aria-label="Only use lessons written before this date"
-            className="bg-transparent font-mono text-[12.5px] text-ink-2 outline-none"
+            className="bg-transparent font-mono text-[13px] text-foreground outline-none"
           />
         </label>
-        <Button size="sm" variant="primary" className="ml-auto" onClick={() => text.trim() && onText(text, asOf || null)} disabled={text.trim().length < 40 || busy}>
+        <Button className="ml-auto h-10 px-4" onClick={() => ready && onText(text, asOf || null)} disabled={!ready || busy}>
           {busy && <Spinner />} Run pre-mortem
         </Button>
       </div>

@@ -1,0 +1,162 @@
+import { BookOpen, ChevronRight, Code2, FileText, History, Menu, MessageSquare, Moon, Plus, Search, SquareCheckBig, Sun, Unlink } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { CypherList } from '@/components/evidence/CypherList'
+import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { useTheme } from '@/hooks/useTheme'
+import type { Query } from '@/lib/api'
+import { href } from '@/lib/router'
+import { ago, useRuns } from '@/lib/runs'
+import { cn, fmtInt } from '@/lib/utils'
+
+export type Section = 'new' | 'runs' | 'silos' | 'came-back' | 'ask' | 'lessons'
+
+const NAV: { id: Section; label: string; icon: typeof FileText; to: string; count?: number }[] = [
+  { id: 'runs', label: 'Runs', icon: SquareCheckBig, to: '/runs' },
+  { id: 'silos', label: 'Silos', icon: Unlink, to: '/silos', count: 637 },
+  { id: 'came-back', label: 'Came back', icon: History, to: '/came-back' },
+  { id: 'ask', label: 'Ask', icon: MessageSquare, to: '/ask' },
+  { id: 'lessons', label: 'Lessons', icon: BookOpen, to: '/lessons', count: 2117 },
+]
+
+function SidebarBody({ section, runId, onSearch, onNavigate }: { section: Section; runId?: string; onSearch: () => void; onNavigate?: () => void }) {
+  const history = useRuns()
+  const item = 'press flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium text-fg-2 hover:bg-accent hover:text-foreground'
+  return (
+    <div className="flex h-full flex-col gap-0.5 p-3">
+      <a href={href('/')} onClick={onNavigate} className="mb-3 flex items-center gap-2.5 px-2 py-1.5 text-[15px] font-semibold">
+        <span aria-hidden className="grid size-6 place-items-center rounded-md bg-primary text-[13px] text-primary-foreground">
+          H
+        </span>
+        Hindsight
+      </a>
+      <a href={href('/new')} onClick={onNavigate} className="press mb-3 flex h-9 items-center gap-2 rounded-lg bg-primary px-2.5 text-[13.5px] font-medium text-primary-foreground hover:opacity-90">
+        <Plus className="size-4" /> New pre-mortem <Kbd className="ml-auto bg-transparent text-primary-foreground/60">N</Kbd>
+      </a>
+      <nav aria-label="Views" className="flex flex-col gap-0.5">
+        {NAV.map(({ id, label, icon: Icon, to, count }) => (
+          <a key={id} href={href(to)} onClick={onNavigate} aria-current={section === id ? 'page' : undefined} className={cn(item, section === id && 'bg-selected text-foreground')}>
+            <Icon className="size-4 shrink-0" strokeWidth={1.6} />
+            {label}
+            {id === 'runs' && history.length > 0 && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{history.length}</span>}
+            {count !== undefined && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{fmtInt(count)}</span>}
+          </a>
+        ))}
+      </nav>
+      {history.length > 0 && (
+        <>
+          <div className="px-2.5 pt-5 pb-1.5 text-[12px] font-medium text-muted-foreground">Recent</div>
+          <ul className="flex flex-col gap-0.5">
+            {history.slice(0, 5).map((r) => (
+              <li key={r.id}>
+                <a href={href(`/runs/${r.id}`)} onClick={onNavigate} className={cn('press flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-fg-2 hover:bg-accent hover:text-foreground', runId === r.id && 'bg-selected text-foreground')}>
+                  <FileText className="size-4 shrink-0" strokeWidth={1.6} />
+                  <span className="min-w-0 truncate">{r.title}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[12px] text-muted-foreground">{ago(r.createdAt)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <button type="button" onClick={onSearch} className="press mt-auto flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-muted-foreground hover:bg-accent hover:text-foreground">
+        <Search className="size-4" strokeWidth={1.6} /> Find a lesson <Kbd className="ml-auto">⌘K</Kbd>
+      </button>
+    </div>
+  )
+}
+
+export function Sidebar(props: { section: Section; runId?: string; onSearch: () => void }) {
+  return (
+    <aside aria-label="Sidebar" className="no-print hidden w-[240px] shrink-0 border-r border-border bg-sidebar lg:block">
+      <SidebarBody {...props} />
+    </aside>
+  )
+}
+
+/** Top bar of every screen: menu (narrow screens), breadcrumb, actions, theme. */
+export function PageHeader({ crumbs, actions, section, runId, onSearch }: { crumbs: { label: string; to?: string }[]; actions?: ReactNode; section: Section; runId?: string; onSearch: () => void }) {
+  const [dark, setDark] = useTheme()
+  const [menu, setMenu] = useState(false)
+  return (
+    <header className="no-print flex h-[52px] shrink-0 items-center gap-2 border-b border-border px-4 sm:px-6">
+      <Button variant="ghost" size="icon" className="size-9 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
+        <Menu className="size-4" />
+      </Button>
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13.5px]">
+        {crumbs.map((c, i) => (
+          <span key={i} className="flex min-w-0 items-center gap-1.5">
+            {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />}
+            {c.to ? (
+              <a href={href(c.to)} className="shrink-0 text-muted-foreground hover:text-foreground">
+                {c.label}
+              </a>
+            ) : (
+              <span className={cn('truncate', i === crumbs.length - 1 ? 'font-medium text-foreground' : 'text-muted-foreground')}>{c.label}</span>
+            )}
+          </span>
+        ))}
+      </nav>
+      <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        {actions}
+        <Button variant="ghost" size="icon" className="size-9" aria-label={dark ? 'Use light theme' : 'Use dark theme'} onClick={() => setDark(!dark)}>
+          {dark ? <Sun className="size-4" strokeWidth={1.6} /> : <Moon className="size-4" strokeWidth={1.6} />}
+        </Button>
+      </div>
+      <Sheet open={menu} onOpenChange={setMenu}>
+        <SheetContent side="left" className="w-[260px] bg-sidebar p-0">
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetDescription className="sr-only">Views and recent runs</SheetDescription>
+          <SidebarBody section={section} runId={runId} onSearch={() => (setMenu(false), onSearch())} onNavigate={() => setMenu(false)} />
+        </SheetContent>
+      </Sheet>
+    </header>
+  )
+}
+
+/** Bottom status bar: the Cypher behind this screen, one click away. */
+export function StatusBar({ queries, children }: { queries: Query[]; children?: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === '`' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) setOpen((o) => !o)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+  return (
+    <>
+      <footer className="no-print flex h-[34px] shrink-0 items-center gap-3 border-t border-border px-4 text-[12.5px] text-muted-foreground sm:px-6">
+        <button type="button" onClick={() => setOpen(true)} disabled={!queries.length} className="press -ml-1.5 flex h-7 items-center gap-1.5 rounded-md px-1.5 font-medium text-fg-2 hover:bg-accent hover:text-foreground disabled:opacity-50">
+          <Code2 className="size-3.5" /> Cypher
+        </button>
+        <span className="min-w-0 truncate">
+          {queries.length} {queries.length === 1 ? 'query' : 'queries'} on <span className="font-mono text-[12px]">data/lessons.rl</span>
+          {children}
+        </span>
+        <Kbd className="ml-auto hidden sm:inline-flex">`</Kbd>
+      </footer>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="bottom" className="h-[55dvh] gap-0 p-0">
+          <SheetTitle className="border-b border-border px-5 py-3 text-[14px]">Cypher behind this screen</SheetTitle>
+          <SheetDescription className="sr-only">The exact read-only queries run on the Relate store</SheetDescription>
+          <div className="min-h-0 flex-1">
+            <CypherList queries={queries} />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
+  )
+}
+
+/** Small status chip: colour only here, always with a word. */
+export function Chip({ tone, children, icon: Icon }: { tone: 'silo' | 'back' | 'loss' | 'ok' | 'plain'; children: ReactNode; icon?: typeof FileText }) {
+  const cls = { silo: 'bg-link-soft text-link', back: 'bg-recur-soft text-recur', loss: 'bg-risk-soft text-risk', ok: 'bg-ok-soft text-ok', plain: 'bg-muted text-fg-2' }[tone]
+  return (
+    <span className={cn('inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-md px-2 font-sans text-[12px] font-medium whitespace-nowrap', cls)}>
+      {Icon && <Icon className="size-3.5" strokeWidth={2} />}
+      {children}
+    </span>
+  )
+}

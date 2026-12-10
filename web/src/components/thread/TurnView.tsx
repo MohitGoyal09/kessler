@@ -1,18 +1,21 @@
 import { Check, Copy, FileDown, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { download } from '../../lib/memo'
-import { Tip } from '../ui'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Answer } from './Answer'
 import { Trace } from './Trace'
 import type { Turn } from './types'
 
 function Action({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <Tip label={label} side="top">
-      <button type="button" onClick={onClick} aria-label={label} className="press grid size-8 place-items-center rounded-md text-muted hover:bg-paper-2 hover:text-ink">
-        {children}
-      </button>
-    </Tip>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" onClick={onClick} aria-label={label} className="press grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -34,16 +37,16 @@ export function TurnView({ turn, onCite }: { turn: Turn; onCite: (lesson: string
   return (
     <article className="turn mb-10">
       <div className="mb-5 flex justify-end">
-        <p className="max-w-[85%] rounded-2xl rounded-br-md bg-paper-2 px-4 py-2.5 text-[15px] whitespace-pre-wrap text-ink">{turn.question}</p>
+        <p className="max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-[15px] whitespace-pre-wrap text-foreground">{turn.question}</p>
       </div>
       <Trace steps={turn.steps} done={done} />
       {turn.answer ? (
         <Answer text={turn.answer} onCite={onCite} />
       ) : (
-        turn.status === 'streaming' && !turn.steps.length && <p className="shimmer text-[14px]">Reading the question</p>
+        turn.status === 'streaming' && !turn.steps.length && <p className="pulse-text text-[14px]">Reading the question</p>
       )}
       {turn.status === 'error' && (
-        <p role="alert" className="mt-2 rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">
+        <p role="alert" className="mt-2 rounded-lg bg-risk-soft px-3 py-2 text-[13px] text-risk">
           {turn.error}
         </p>
       )}
