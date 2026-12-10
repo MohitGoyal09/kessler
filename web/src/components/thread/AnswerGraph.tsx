@@ -1,6 +1,7 @@
 import { ChevronDown, Waypoints } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { GraphLegend, GraphView } from '@/components/graph/GraphView'
+import { GraphKey } from '@/components/graph/GraphKey'
+import { GraphView } from '@/components/graph/GraphView'
 import type { Graph } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -36,12 +37,11 @@ export function AnswerGraph({ graph, cited, onOpen }: { graph: Graph; cited: str
       </button>
       {open && (
         <>
-          <div className="h-[440px] border-t border-border bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px]">
+          <div className="relative h-[460px] border-t border-border bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px]">
             <GraphView graph={view} emphasis={ids} interactive={false} onSelect={(id) => id.startsWith('L') && onOpen(id.slice(1))} />
-          </div>
-          <div className="flex items-center gap-3 border-t border-border px-3.5 py-2">
-            <GraphLegend />
-            <span className="ml-auto hidden text-[12px] text-muted-foreground md:inline">Dark border = cited in the answer · click a lesson to open it</span>
+            <div className="absolute bottom-3 left-3">
+              <GraphKey graph={view} defaultOpen={false} summary="dark border = cited" />
+            </div>
           </div>
         </>
       )}

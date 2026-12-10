@@ -1,13 +1,14 @@
-import { ArrowUpRight, Boxes, Building2, Orbit, TriangleAlert, Waypoints, X } from 'lucide-react'
+import { ArrowUpRight, Boxes, Building2, Orbit, Search, TriangleAlert, Waypoints, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { GraphLegend, GraphView } from '@/components/graph/GraphView'
+import { GraphKeyBar } from '@/components/graph/GraphKey'
+import { GraphView } from '@/components/graph/GraphView'
 import { Chip, type Section } from '@/components/shell'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type GraphNode, type Neighbourhood } from '@/lib/api'
 import { go, href } from '@/lib/router'
 import { SEVERE, cn, consequenceLabel } from '@/lib/utils'
-import { ErrorBox, Filter, Frame, centre, errText } from './common'
+import { ErrorBox, Frame, centre, errText } from './common'
 
 type Kind = 'component' | 'mission'
 const PRESETS: Record<Kind, string[]> = {
@@ -79,7 +80,10 @@ export function GraphPage({ section, onSearch, component, mission }: { section: 
   const [error, setError] = useState<string | null>(null)
   const [sel, setSel] = useState<string>('')
   const [tab, setTab] = useState<Kind>(kind)
-  useEffect(() => setTab(kind), [kind])
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    setTab(kind)
+  }, [kind])
   const load = () => {
     setData(null)
     setError(null)
@@ -88,65 +92,82 @@ export function GraphPage({ section, onSearch, component, mission }: { section: 
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, [kind, focus])
+  const view = useMemo(() => {
+    if (!data) return null
+    // Hidden types drop out of the picture; the focus node always stays.
+    const nodes = data.graph.nodes.filter((n) => n.role === 'target' || !hidden.has(n.type))
+    const ids = new Set(nodes.map((n) => n.id))
+    return { nodes, edges: data.graph.edges.filter((e) => ids.has(e.from) && ids.has(e.to)) }
+  }, [data, hidden])
   const node = useMemo(() => data?.graph.nodes.find((n) => n.id === sel), [data, sel])
   const submit = (v: string) => v && go('/graph', tab === 'mission' ? { m: v } : { c: v })
+  const toggle = (t: string) =>
+    setHidden((h) => {
+      const next = new Set(h)
+      if (next.has(t)) next.delete(t)
+      else next.add(t)
+      return next
+    })
   return (
-    <Frame section={section} onSearch={onSearch} crumbs={[{ label: 'Graph' }, { label: focus }]} queries={data?.queries ?? []}>
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        <aside className="shrink-0 border-b border-border lg:w-[360px] lg:overflow-y-auto lg:border-r lg:border-b-0">
-            <section aria-label="Graph focus" className="p-5">
-              <h1 className="text-[16px] font-semibold">Knowledge graph</h1>
-              <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">Everything the Relate store knows around one component or mission. Click a node for details.</p>
-              <div role="tablist" aria-label="Focus type" className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-                {(['component', 'mission'] as Kind[]).map((k) => (
-                  <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('press h-7 rounded-md text-[12.5px] font-medium capitalize', tab === k ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-                    {k}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-2.5">
-                <Filter key={tab} value="" placeholder={tab === 'mission' ? 'A mission or programme' : 'A component: battery, valve…'} onSubmit={submit} />
-              </div>
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {PRESETS[tab].map((p) => (
-                  <button key={p} type="button" onClick={() => submit(p)} className={cn('press h-7 rounded-full border px-2.5 text-[12px]', p.toLowerCase() === focus.toLowerCase() ? 'border-foreground bg-foreground text-background' : 'border-border text-fg-2 hover:border-border-strong hover:text-foreground')}>
-                    {p}
-                  </button>
-                ))}
-              </div>
-              {data && (
-                <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
-                  {[
-                    ['Lessons', data.lessons],
-                    ['Centres', data.centres],
-                    ['Cross-refs', data.links],
-                  ].map(([l, v]) => (
-                    <div key={l}>
-                      <dd className="text-[17px] font-semibold tabular-nums">{v}</dd>
-                      <dt className="text-[11.5px] text-muted-foreground">{l}</dt>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              {error && <ErrorBox message={error} retry={load} />}
-              <GraphLegend className="mt-3 border-t border-border pt-3" />
-            </section>
-        </aside>
-        <div className="relative min-h-[520px] flex-1 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:20px_20px]">
-          {data && <GraphView graph={data.graph} selectedId={sel || null} onSelect={setSel} minimap />}
-          {!data && !error && (
-            <div className="absolute inset-0 grid place-items-center">
-              <div className="flex items-center gap-3 text-[13.5px] text-muted-foreground">
-                <Skeleton className="size-4 rounded-full" /> Drawing the graph around “{focus}”…
-              </div>
+    <Frame section={section} onSearch={onSearch} crumbs={[{ label: 'Knowledge graph', to: '/graph' }, { label: focus }]} queries={data?.queries ?? []}>
+      <main className="relative min-h-0 flex-1 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:20px_20px]">
+        {view && <GraphView graph={view} selectedId={sel || null} onSelect={setSel} />}
+        {!data && !error && (
+          <div className="absolute inset-0 grid place-items-center">
+            <div className="flex items-center gap-3 text-[13.5px] text-muted-foreground">
+              <Skeleton className="size-4 rounded-full" /> Drawing the graph around “{focus}”…
             </div>
-          )}
-          {node && data && (
-            <div className="absolute top-4 right-4 z-10 max-w-[calc(100%-2rem)]">
-              <NodeCard node={node} data={data} onClose={() => setSel('')} />
+          </div>
+        )}
+        {error && (
+          <div className="absolute inset-x-0 top-20 mx-auto max-w-[520px]">
+            <ErrorBox message={error} retry={load} />
+          </div>
+        )}
+        {/* One-row toolbar: what to centre the graph on. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-2 p-3">
+          <div className="pointer-events-auto flex h-11 items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-lift backdrop-blur">
+            <div role="tablist" aria-label="Focus type" className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+              {(['component', 'mission'] as Kind[]).map((k) => (
+                <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('press h-7 rounded-md px-2.5 text-[12.5px] font-medium capitalize', tab === k ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                  {k}
+                </button>
+              ))}
             </div>
-          )}
+            <form
+              role="search"
+              className="flex h-9 w-[220px] items-center gap-2 px-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                submit(String(new FormData(e.currentTarget).get('focus') ?? '').trim())
+              }}
+            >
+              <Search className="size-4 shrink-0 text-muted-foreground" />
+              <label htmlFor="graph-focus" className="sr-only">
+                Centre the graph on a {tab}
+              </label>
+              <input key={tab} id="graph-focus" name="focus" placeholder={tab === 'mission' ? 'Any mission…' : 'Any component…'} className="h-full min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-muted-foreground" />
+            </form>
+            <div className="hidden h-6 w-px bg-border md:block" />
+            <div className="hidden items-center gap-1 pr-1 md:flex">
+              {PRESETS[tab].slice(0, 5).map((p) => (
+                <button key={p} type="button" onClick={() => submit(p)} className={cn('press h-7 rounded-md px-2 text-[12.5px] whitespace-nowrap', p.toLowerCase() === focus.toLowerCase() ? 'bg-foreground text-background' : 'text-fg-2 hover:bg-accent hover:text-foreground')}>
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
+        {data && view && (
+          <div className="pointer-events-auto absolute bottom-3 left-3">
+            <GraphKeyBar graph={data.graph} hidden={hidden} onToggle={toggle} summary={`${data.links} cross-ref${data.links === 1 ? '' : 's'} between lessons`} />
+          </div>
+        )}
+        {node && data && (
+          <div className="absolute top-16 right-3 z-10 max-w-[calc(100%-1.5rem)]">
+            <NodeCard node={node} data={data} onClose={() => setSel('')} />
+          </div>
+        )}
       </main>
     </Frame>
   )

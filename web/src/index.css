@@ -312,6 +312,14 @@ mark.hit {
   --xy-controls-button-border-color: var(--border);
 }
 
+/* Scrollbars stay hidden everywhere; scrolling by wheel, trackpad, touch and keyboard still works. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
 /* Probe, the mascot: drifts while idle, blinks now and then, scans while a run is working. */
 .probe-float {
   animation: probe-float 5s ease-in-out infinite;

@@ -7,6 +7,17 @@ export const WIDTH: Record<string, number> = { Plan: 120, Mission: 168, Componen
 const COL_GAP = 84
 const ROW: Record<string, number> = { Lesson: 96, FailureMode: 72, default: 52 }
 
+/** One look per relation, shared by the canvas and the legend so they always match. */
+export const EDGE_STYLE: Record<string, { label: string; stroke: string; width: number; dash?: string }> = {
+  INVOLVES: { label: 'involves component', stroke: 'var(--border-strong)', width: 1.25 },
+  FAILED_BY: { label: 'failed by', stroke: 'var(--risk)', width: 1.25 },
+  FROM: { label: 'learned at centre', stroke: 'var(--border-strong)', width: 1.25, dash: '2 3' },
+  ABOUT: { label: 'about mission', stroke: 'var(--muted-foreground)', width: 1, dash: '1 3' },
+  REFERENCES: { label: 'cites another lesson', stroke: 'var(--foreground)', width: 1.75 },
+  RECURRED: { label: 'came back', stroke: 'var(--recur)', width: 1.75, dash: '5 4' },
+}
+EDGE_STYLE.FAILS_BY = EDGE_STYLE.FAILED_BY
+
 export interface FlowNodeData extends Record<string, unknown> {
   node: GraphNode
   dim: boolean
@@ -60,7 +71,7 @@ export function layoutGraph(graph: Graph, selectedId?: string | null, emphasis?:
     // Always draw from the left node to the right one; two nodes in one column connect on their right side.
     const [a, b] = (colOf.get(e.from) ?? 0) <= (colOf.get(e.to) ?? 0) ? [e.from, e.to] : [e.to, e.from]
     const same = colOf.get(a) === colOf.get(b)
-    const tone = e.label === 'FAILED_BY' || e.label === 'FAILS_BY' ? 'var(--risk)' : e.label === 'RECURRED' ? 'var(--recur)' : 'var(--border-strong)'
+    const look = EDGE_STYLE[e.label] ?? { stroke: 'var(--border-strong)', width: 1.25, dash: e.label === 'SIMILAR TEXT' ? '5 4' : undefined }
     const dimmed = !!selectedId && a !== selectedId && b !== selectedId
     return {
       id: `${e.from}|${e.to}|${e.label}`,
@@ -71,9 +82,9 @@ export function layoutGraph(graph: Graph, selectedId?: string | null, emphasis?:
       type: 'labelled',
       data: { label: e.label, show: ['KIND_OF', 'RECURRED', 'SIMILAR TEXT', 'REFERENCES'].includes(e.label), extra: e.years ? `${e.years} yrs later` : e.score ? `${e.score}` : '' },
       style: {
-        stroke: tone,
-        strokeWidth: e.label === 'RECURRED' ? 1.75 : 1.25,
-        strokeDasharray: e.label === 'RECURRED' || e.label === 'SIMILAR TEXT' ? '5 4' : undefined,
+        stroke: look.stroke,
+        strokeWidth: look.width,
+        strokeDasharray: look.dash,
         opacity: dimmed ? 0.15 : e.label === 'FAILED_BY' || e.label === 'FAILS_BY' ? 0.4 : 0.85,
       },
     }

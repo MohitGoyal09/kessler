@@ -24,7 +24,7 @@ const GROUPS: { title: string; ids: Section[] }[] = [
 
 const NAV: { id: Section; label: string; icon: typeof FileText; to: string; count?: number }[] = [
   { id: 'runs', label: 'Runs', icon: SquareCheckBig, to: '/runs' },
-  { id: 'graph', label: 'Graph', icon: Waypoints, to: '/graph' },
+  { id: 'graph', label: 'Knowledge graph', icon: Waypoints, to: '/graph' },
   { id: 'silos', label: 'Silos', icon: Unlink, to: '/silos', count: 637 },
   { id: 'came-back', label: 'Came back', icon: History, to: '/came-back' },
   { id: 'ask', label: 'Ask', icon: MessageSquare, to: '/ask' },
@@ -44,6 +44,11 @@ function NavTip({ show, label, children }: { show: boolean; label: string; child
 function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed = false, onToggle }: { section: Section; runId?: string; chatId?: string; onSearch: () => void; onNavigate?: () => void; collapsed?: boolean; onToggle?: () => void }) {
   const history = useRuns()
   const talks = useChats()
+  const [tab, setTab] = useState<'chats' | 'runs'>(section === 'ask' || (!history.length && talks.length) ? 'chats' : 'runs')
+  useEffect(() => {
+    if (section === 'ask') setTab('chats')
+    else if (section === 'runs' || section === 'new') setTab('runs')
+  }, [section])
   const item = cn('press flex h-9 items-center gap-2.5 rounded-lg text-[13.5px] font-medium text-fg-2 hover:bg-accent hover:text-foreground', collapsed ? 'w-9 justify-center' : 'px-2.5')
   return (
     <div className={cn('flex h-full flex-col gap-0.5', collapsed ? 'items-center px-2.5 py-3' : 'p-3')}>
@@ -134,11 +139,23 @@ function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed =
           ))}
         </nav>
       ))}
-      {!collapsed && history.length > 0 && (
-        <>
-          <div className="px-2.5 pt-1 pb-1 text-[12px] font-medium text-muted-foreground">Recent runs</div>
-          <ul className="flex flex-col gap-0.5">
-            {history.slice(0, 4).map((r) => (
+      {!collapsed && (
+        <section aria-label="History" className="flex min-h-0 flex-1 flex-col pt-1">
+          <div className="flex items-center gap-2 px-2.5 pb-1.5">
+            <span className="text-[12px] font-medium text-muted-foreground">History</span>
+            <div role="tablist" aria-label="History type" className="ml-auto flex gap-0.5 rounded-md bg-accent p-0.5">
+              {(['chats', 'runs'] as const).map((t) => (
+                <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)} className={cn('press h-6 rounded px-2 text-[12px] font-medium capitalize', tab === t ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                  {t}
+                  <span className="ml-1 font-mono text-[11px] text-muted-foreground tabular-nums">{t === 'chats' ? talks.length : history.length}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <ul className="-mx-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto px-1">
+            {tab === 'runs' && (
+              <>
+            {history.slice(0, 8).map((r) => (
               <li key={r.id} className={cn('group relative flex h-9 items-center rounded-lg text-fg-2 hover:bg-accent hover:text-foreground has-[[data-state=open]]:bg-accent', runId === r.id && 'bg-selected text-foreground')}>
                 <a href={href(`/runs/${r.id}`)} onClick={onNavigate} className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] group-hover:pr-9 group-has-[[data-state=open]]:pr-9">
                   <FileText className="size-4 shrink-0" strokeWidth={1.6} />
@@ -148,19 +165,19 @@ function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed =
                 <RunMenu run={r} className="absolute right-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100" onDeleted={() => runId === r.id && go('/runs')} />
               </li>
             ))}
-          </ul>
-        </>
-      )}
-      {!collapsed && talks.length > 0 && (
-        <>
-          <div className="flex items-center px-2.5 pt-4 pb-1 text-[12px] font-medium text-muted-foreground">
-            Recent chats
-            <a href={href('/ask')} onClick={onNavigate} className="ml-auto rounded px-1 text-[12px] hover:text-foreground" aria-label="New chat">
-              + New
-            </a>
-          </div>
-          <ul className="flex flex-col gap-0.5">
-            {talks.slice(0, 4).map((c) => (
+                {history.length === 0 && (
+                  <li className="px-2.5 py-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                    No pre-mortems yet.{' '}
+                    <a href={href('/new')} onClick={onNavigate} className="font-medium text-fg-2 underline decoration-border-strong underline-offset-2 hover:text-foreground">
+                      Run one
+                    </a>
+                  </li>
+                )}
+              </>
+            )}
+            {tab === 'chats' && (
+              <>
+            {talks.slice(0, 8).map((c) => (
               <li key={c.id} className={cn('group relative flex h-9 items-center rounded-lg text-fg-2 hover:bg-accent hover:text-foreground', chatId === c.id && 'bg-selected text-foreground')}>
                 <a href={href(`/ask/${c.id}`)} onClick={onNavigate} className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] group-hover:pr-9">
                   <MessageSquare className="size-4 shrink-0" strokeWidth={1.6} />
@@ -181,8 +198,25 @@ function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed =
                 </button>
               </li>
             ))}
+                {talks.length === 0 && (
+                  <li className="px-2.5 py-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                    No chats yet.{' '}
+                    <a href={href('/ask')} onClick={onNavigate} className="font-medium text-fg-2 underline decoration-border-strong underline-offset-2 hover:text-foreground">
+                      Ask the lessons
+                    </a>
+                  </li>
+                )}
+                {talks.length > 0 && (
+                  <li>
+                    <a href={href('/ask')} onClick={onNavigate} className="press flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[12.5px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                      <Plus className="size-3.5" /> New chat
+                    </a>
+                  </li>
+                )}
+              </>
+            )}
           </ul>
-        </>
+        </section>
       )}
       <NavTip show={collapsed} label="Keyboard shortcuts (?)">
         <button
