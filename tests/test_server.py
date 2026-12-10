@@ -31,3 +31,27 @@ def test_same_origin_post_reaches_the_handler():
 
 def test_bad_messages_are_rejected():
     assert client.post("/api/ask", json={"messages": "hi"}).status_code == 400
+
+
+def test_premortem_stream_sends_stages_then_result(monkeypatch):
+    import json
+
+    from app import llm
+
+    monkeypatch.setattr(llm, "has_key", lambda: False)  # keyword profile, no network
+    monkeypatch.setattr(llm, "embed_query", lambda text: None)
+    plan = "Rover with a lithium-ion battery pack and flight connectors mated at the launch site, plus check valves."
+    r = client.post("/api/premortem/stream", json={"plan": plan}, headers={"origin": "http://localhost:8000"})
+    events = [json.loads(line[5:]) for line in r.text.split("\n") if line.startswith("data:")]
+    stages = [e["stage"] for e in events if e["type"] == "stage"]
+    assert stages[:2] == ["profile", "matched"] and "risks" in stages
+    assert events[-1]["type"] == "result" and events[-1]["result"]["risks"]
+    assert "queries" in events[-1]["result"]
+
+
+def test_premortem_stream_reports_short_plan_as_result_error():
+    import json
+
+    r = client.post("/api/premortem/stream", json={"plan": "x"}, headers={"origin": "http://localhost:8000"})
+    last = json.loads([line for line in r.text.split("\n") if line.startswith("data:")][-1][5:])
+    assert last["type"] == "result" and "error" in last["result"]

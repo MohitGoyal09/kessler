@@ -5,7 +5,7 @@ import { PageHeader, Sidebar, type Section } from '@/components/shell'
 import type { Turn } from '@/components/thread/types'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { api, askAgent, type Health, type Query } from '@/lib/api'
+import { api, askAgent, premortemStream, type Health, type Query, type StageEvent } from '@/lib/api'
 import { go, useRoute } from '@/lib/router'
 import { chats } from '@/lib/chats'
 import { runs, titleFor } from '@/lib/runs'
@@ -25,7 +25,7 @@ export default function App() {
   const route = useRoute()
   const [health, setHealth] = useState<Health | null>(null)
   const [search, setSearch] = useState(false)
-  const [running, setRunning] = useState<{ plan: string; asOf: string | null } | null>(null)
+  const [running, setRunning] = useState<{ plan: string; asOf: string | null; events: StageEvent[]; done: boolean } | null>(null)
   const [runError, setRunError] = useState<string | null>(null)
   const [turns, setTurns] = useState<Turn[]>([])
   const abortRef = useRef<AbortController | null>(null)
@@ -62,13 +62,18 @@ export default function App() {
   const runPlan = async (input: string | File, asOf: string | null) => {
     const plan = typeof input === 'string' ? input : `Reading ${input.name}…`
     setRunError(null)
-    setRunning({ plan, asOf })
+    setRunning({ plan, asOf, events: [], done: false })
     if (typeof input === 'string') setDraft(input)
     go('/new')
     const ctrl = new AbortController()
     runAbort.current = ctrl
     try {
-      const result = typeof input === 'string' ? await api.premortem(input, asOf, ctrl.signal) : await api.premortemUpload(input, asOf, ctrl.signal)
+      const onStage = (e: StageEvent) => setRunning((r) => (r ? { ...r, events: [...r.events, e] } : r))
+      const result = typeof input === 'string' ? await premortemStream(input, asOf, onStage, ctrl.signal) : await api.premortemUpload(input, asOf, ctrl.signal)
+      // Let the last stage land before the report replaces it.
+      setRunning((r) => (r ? { ...r, done: true } : r))
+      await new Promise((ok) => setTimeout(ok, 1600))
+      if (ctrl.signal.aborted) return
       const text = result.text ?? plan
       const { run, saved } = runs.add({ title: titleFor(text, result.profile.summary), plan: text, asOf, result })
       if (!saved) toast('This run is kept until you close the tab (browser storage is full or blocked).')

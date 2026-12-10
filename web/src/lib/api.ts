@@ -216,6 +216,54 @@ export const api = {
 }
 
 /** Stream the agent's events (server-sent events over a POST). */
+export type StageEvent =
+  | { type: 'stage'; stage: 'profile'; components: string[]; subsystems: string[]; missions: string[]; summary: string; by: string }
+  | { type: 'stage'; stage: 'matched'; components: string[]; map: Record<string, string>; subsystems: string[]; missions: string[] }
+  | { type: 'stage'; stage: 'graph'; lessons: number; by_component: number }
+  | { type: 'stage'; stage: 'lessons'; matched: number; similar_text: number; centres: Record<string, number> }
+  | { type: 'stage'; stage: 'risks'; risks: { failure_mode: string; n_lessons: number; centres: number; severe: number; silo: boolean; recurrence: boolean }[] }
+
+/** Read a Server-Sent Events body, one JSON object per `data:` line. */
+async function readEvents<T>(res: Response, onEvent: (e: T) => void) {
+  const reader = res.body!.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const chunks = buffer.split('\n\n')
+    buffer = chunks.pop() ?? ''
+    for (const chunk of chunks) {
+      const line = chunk.trim()
+      if (line.startsWith('data:')) {
+        try {
+          onEvent(JSON.parse(line.slice(5)) as T)
+        } catch {
+          /* a malformed line is skipped, the stream goes on */
+        }
+      }
+    }
+  }
+}
+
+/** The pre-mortem, streamed stage by stage; resolves with the full result. */
+export async function premortemStream(plan: string, asOf: string | null, onStage: (e: StageEvent) => void, signal?: AbortSignal): Promise<Premortem> {
+  const res = await fetch('/api/premortem/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan, as_of: asOf || null }), signal })
+  if (!res.ok || !res.body) throw new Error(`The pre-mortem failed (${res.status})`)
+  let result: (Premortem & { error?: string }) | null = null
+  let failure = ''
+  await readEvents<StageEvent | { type: 'result'; result: Premortem & { error?: string } } | { type: 'error'; message: string }>(res, (e) => {
+    if (e.type === 'stage') onStage(e)
+    else if (e.type === 'result') result = e.result
+    else if (e.type === 'error') failure = e.message
+  })
+  const r = result as (Premortem & { error?: string }) | null
+  if (failure || !r) throw new Error(failure || 'The stream ended without a result')
+  if (r.error) throw new Error(r.error)
+  return { ...r, text: plan }
+}
+
 export async function askAgent(
   messages: { role: 'user' | 'assistant'; content: string }[],
   onEvent: (e: AgentEvent) => void,

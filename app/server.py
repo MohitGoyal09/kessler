@@ -1,6 +1,8 @@
 """FastAPI server: streaming agent, direct graph endpoints, MCP at /mcp, and the static UI."""
 import contextlib
 import json
+import queue
+import threading
 import os
 from pathlib import Path
 
@@ -118,6 +120,32 @@ async def premortem_api(req: Request):
     body = await _json(req)
     return await run_in_threadpool(_wrap, premortem, plan=str(body.get("plan", "")),
                                    as_of=str(body.get("as_of") or "") or None)
+
+
+@app.post("/api/premortem/stream")
+async def premortem_stream(req: Request):
+    """Same pre-mortem, streamed: one event per finished stage, then the full result (Server-Sent Events)."""
+    body = await _json(req)
+    plan, as_of = str(body.get("plan", "")), str(body.get("as_of") or "") or None
+    events: queue.Queue = queue.Queue()
+
+    def work():
+        try:
+            res = with_queries(premortem, plan=plan, as_of=as_of,
+                               progress=lambda stage, data: events.put({"type": "stage", "stage": stage, **data}))
+            events.put({"type": "result", "result": res})
+        except Exception as e:  # surfaced to the client as an error event, never a hung stream
+            events.put({"type": "error", "message": str(e)})
+        events.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+
+    def stream():
+        while (ev := events.get()) is not None:
+            yield f"data: {json.dumps(ev, default=str)}\n\n"
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @app.post("/api/premortem/upload")

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from app import llm
 from app.graph_tools import LESSON, SEVERE, Evidence, _asof, _close, _ft
@@ -87,7 +87,7 @@ def _snap_components(raw: list[str]) -> dict[str, str]:
     return out
 
 
-def premortem(plan: str, as_of: str | None = None, top_risks: int = 6) -> dict:
+def premortem(plan: str, as_of: str | None = None, top_risks: int = 6, progress=None) -> dict:
     """Pre-mortem for a mission plan, design review or test procedure: the past NASA lessons that apply,
     rolled up into the most likely failure modes, each with the graph path from the plan to the lesson.
     as_of (YYYY-MM-DD) only uses lessons written before that date."""
@@ -95,7 +95,10 @@ def premortem(plan: str, as_of: str | None = None, top_risks: int = 6) -> dict:
     if len(plan) < 40:
         return {"error": "Paste at least a few sentences of the plan."}
     as_of, top_risks = _asof(as_of), max(1, min(int(top_risks), 10))
+    say = progress or (lambda stage, data: None)  # live stage events for the streaming endpoint
     prof = profile_plan(plan)
+    say("profile", {"components": prof.get("components", [])[:16], "subsystems": prof.get("subsystems", []),
+                    "missions": prof.get("missions", []), "summary": prof.get("summary", ""), "by": prof.get("profiled_by", "")})
     comps = _snap_components(prof.get("components", []))
     plan_comps = sorted(set(comps.values()))
     broader = {r["a"]: r["b"] for r in ro("MATCH (a:Component)-[:KIND_OF]->(b:Component) WHERE a.name IN $cs "
@@ -103,6 +106,7 @@ def premortem(plan: str, as_of: str | None = None, top_risks: int = 6) -> dict:
     subs = [s for s in prof.get("subsystems", []) if s in SUBSYSTEMS and s != "Program Management and Process"]
     phases = [p for p in prof.get("phases", []) if p in PHASES]
     missions = sorted({mission_name(m) for m in prof.get("missions", []) if mission_name(m)})
+    say("matched", {"components": plan_comps, "map": comps, "subsystems": subs, "missions": missions})
 
     cand: dict[str, dict] = defaultdict(lambda: {"comp": [], "subs": [], "phases": [], "missions": [], "vec": 0.0})
     # Graph match: same component, or one KIND_OF hop either way ('check valve' in a lesson matches 'valve').
@@ -128,6 +132,7 @@ def premortem(plan: str, as_of: str | None = None, top_risks: int = 6) -> dict:
                     {"asof": as_of, "subs": subs, "phases": phases, "missions": missions}):
             c = cand[r["n"]]
             c["subs"], c["phases"], c["missions"] = r["s"], r["p"], r["m"]
+    say("graph", {"lessons": len(cand), "by_component": sum(1 for c in cand.values() if c["comp"])})
     vec = llm.embed_query(prof.get("summary", "") + "\n" + plan[:6000])
     if vec:
         for r in ro("""MATCH (l:Lesson) SEARCH l IN (VECTOR INDEX lesson_vec FOR $v LIMIT 300) SCORE AS s
@@ -143,8 +148,12 @@ def premortem(plan: str, as_of: str | None = None, top_risks: int = 6) -> dict:
     info = {r["number"]: r for r in ro(f"""MATCH (l:Lesson) WHERE l.number IN $ns
                                             OPTIONAL MATCH (l)-[:FAILED_BY]->(f:FailureMode)
                                             RETURN {LESSON}, collect(f.name) AS failures""", {"ns": best})}
+    say("lessons", {"matched": len(scored), "similar_text": sum(1 for c in cand.values() if c["vec"] >= 0.72),
+                    "centres": dict(Counter(info[n]["center"] for n in best if n in info).most_common())})
     risks = _roll_up(best, scored, info, cand)[:top_risks]
     _flag_silos_and_recurrences(risks, plan_comps, as_of, {n: c["comp"] for n, c in cand.items()})
+    say("risks", {"risks": [{"failure_mode": k["failure_mode"], "n_lessons": k["n_lessons"], "centres": len(k["centers"]),
+                             "severe": k["severe"], "silo": bool(k["silo"]), "recurrence": bool(k["recurrence"])} for k in risks]})
     return {"profile": {**prof, "components_in_graph": comps, "subsystems": subs, "phases": phases,
                         "missions": missions},
             "as_of": as_of, "retrieval": "graph + vector" if vec else "graph only (no embedding)",
