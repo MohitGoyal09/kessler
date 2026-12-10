@@ -1,8 +1,8 @@
-import { ArrowDown, BatteryCharging, Cable, Orbit } from 'lucide-react'
+import { ArrowDown, BatteryCharging, Cable, Orbit, SquarePen } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Composer } from '@/components/inputs'
 import { Probe } from '@/components/Probe'
-import { PageHeader, StatusBar, type Section } from '@/components/shell'
+import { PageHeader, type Section } from '@/components/shell'
 import { TurnView } from '@/components/thread/TurnView'
 import type { Turn } from '@/components/thread/types'
 import { Button } from '@/components/ui/button'
@@ -43,7 +43,19 @@ export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop, 
   const queries = turns.flatMap((t) => t.queries)
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader section={section} onSearch={onSearch} crumbs={[{ label: 'Ask' }]} />
+      <PageHeader
+        section={section}
+        onSearch={onSearch}
+        crumbs={[{ label: 'Ask', to: turns.length ? '/ask' : undefined }, ...(turns.length ? [{ label: turns[0].question.length > 48 ? `${turns[0].question.slice(0, 46)}…` : turns[0].question }] : [])]}
+        queries={queries}
+        actions={
+          turns.length > 0 && (
+            <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={() => go('/ask')} disabled={busy}>
+              <SquarePen className="size-4" /> New chat
+            </Button>
+          )
+        }
+      />
       <main ref={scroller} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto">
         <div className={cn('mx-auto flex max-w-[780px] flex-col px-4 sm:px-8', turns.length ? 'py-8' : 'min-h-full justify-center py-12')}>
           {turns.length === 0 && (
@@ -96,7 +108,6 @@ export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop, 
           </div>
         </div>
       </div>
-      <StatusBar queries={queries}>{turns.length ? ` · ${turns.length} question${turns.length > 1 ? 's' : ''}` : ''}</StatusBar>
     </div>
   )
 }

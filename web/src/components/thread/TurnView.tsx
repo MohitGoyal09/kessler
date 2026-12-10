@@ -7,6 +7,7 @@ import { download } from '@/lib/memo'
 import { href } from '@/lib/router'
 import { CENTER_NAMES, LLIS_RE, cn } from '@/lib/utils'
 import { Answer } from './Answer'
+import { AnswerGraph } from './AnswerGraph'
 import { Trace } from './Trace'
 import type { Turn } from './types'
 
@@ -103,6 +104,7 @@ export function TurnView({ turn, onCite, onRetry }: { turn: Turn; onCite: (lesso
       )}
       {done && turn.answer && (
         <>
+          {turn.graph && <AnswerGraph graph={turn.graph} cited={cited} onOpen={onCite} />}
           <Sources numbers={cited} />
           <div className="no-print mt-2 -ml-1.5 flex items-center gap-0.5">
             <Action label={copied ? 'Copied' : 'Copy as Markdown'} onClick={copy}>

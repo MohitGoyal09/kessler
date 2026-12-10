@@ -144,7 +144,7 @@ export function CameBackPage({ section, onSearch, component, index }: { section:
     </>
   )
   return (
-    <Frame section={section} onSearch={onSearch} crumbs={[{ label: 'Came back' }]} queries={data?.queries ?? []} status={data ? ` · ${rows.length} pairs` : ''}>
+    <Frame section={section} onSearch={onSearch} crumbs={[{ label: 'Came back' }]} queries={data?.queries ?? []}>
       <Split list={list} detail={sel ? <PairDetail r={sel} /> : <Empty icon={<History className="size-6" />} title={data ? 'Nothing to show' : 'Loading…'} />} />
     </Frame>
   )

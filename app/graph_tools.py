@@ -6,6 +6,7 @@ Every tool returns JSON-able dicts. Tools that explain themselves also return
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from app import llm
 from app.relate_db import DATE_RE, MAX_ROWS, guarded_read, ro
@@ -277,6 +278,51 @@ def _mission(name: str) -> str | None:
     hits = ro("MATCH (m:Mission) SEARCH m IN (FULLTEXT INDEX mission_ft FOR $q LIMIT 5) SCORE AS s "
               "RETURN m.name AS n ORDER BY s DESC, m.lessons DESC", {"q": _ft(name) or n})
     return next((h["n"] for h in hits if _close(name, h["n"])), None)
+
+
+def neighbourhood(component: str | None = None, mission: str | None = None, limit: int = 24) -> dict:
+    """The graph around one component or mission, for the Graph page: its lessons, what failed, where it was learned,
+    which missions they concern, and any REFERENCES between them. Every centre and failure mode is a real node."""
+    limit = max(4, min(int(limit), 40))
+    if mission:
+        m = _mission(mission)
+        if not m:
+            return {"error": f"No mission called '{mission}' in the graph."}
+        focus = {"type": "Mission", "name": m}
+        lessons = ro(f"MATCH (l:Lesson)-[:ABOUT]->(:Mission {{name: $m}}) RETURN {LESSON} ORDER BY l.year LIMIT 200",
+                     {"m": m})
+    else:
+        c = _component(component or "battery")
+        focus = {"type": "Component", "name": c}
+        lessons = ro(f"""MATCH (l:Lesson)-[:INVOLVES]->(:Component)-[:KIND_OF*0..1]->(:Component {{name: $c}})
+                         RETURN DISTINCT {LESSON} ORDER BY l.year LIMIT 200""", {"c": c})
+    lessons = _spread(lessons, limit)  # every centre shows up, not just the earliest years
+    ev = Evidence()
+    hub = ev.entity(focus["type"], focus["name"], "target")
+    ns = [r["number"] for r in lessons]
+    for r in lessons:
+        n = ev.lesson(r)
+        ev.edge(n, hub, "ABOUT" if focus["type"] == "Mission" else "INVOLVES")
+        ev.edge(n, ev.entity("Center", r["center"]), "FROM")
+    fails = ro("MATCH (l:Lesson)-[:FAILED_BY]->(f:FailureMode) WHERE l.number IN $ns RETURN l.number AS n, f.name AS f",
+               {"ns": ns})
+    top = [f for f, _ in Counter(r["f"] for r in fails).most_common(8)]
+    for r in fails:
+        if r["f"] in top:
+            ev.edge(f"L{r['n']}", ev.entity("FailureMode", r["f"]), "FAILED_BY")
+    if focus["type"] == "Component":
+        about = ro("MATCH (l:Lesson)-[:ABOUT]->(m:Mission) WHERE l.number IN $ns RETURN l.number AS n, m.name AS m",
+                   {"ns": ns})
+        for m, _ in Counter(r["m"] for r in about).most_common(8):
+            for r in about:
+                if r["m"] == m:
+                    ev.edge(f"L{r['n']}", ev.entity("Mission", m), "ABOUT")
+    for r in ro("MATCH (a:Lesson)-[:REFERENCES]->(b:Lesson) WHERE a.number IN $ns AND b.number IN $ns "
+                "RETURN a.number AS a, b.number AS b", {"ns": ns}):
+        ev.edge(f"L{r['a']}", f"L{r['b']}", "REFERENCES")
+    g = ev.dump()
+    return {"focus": focus, "graph": g, "lessons": len(ns),
+            "centres": len({r["center"] for r in lessons}), "links": sum(e["label"] == "REFERENCES" for e in g["edges"])}
 
 
 def mission_profile(mission: str) -> dict:

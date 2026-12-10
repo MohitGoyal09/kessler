@@ -4,7 +4,7 @@ import {
 import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import { deleteRun } from '@/components/RunMenu'
-import { Chip, PageHeader, StatusBar, type Section } from '@/components/shell'
+import { Chip, PageHeader, type Section } from '@/components/shell'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -300,7 +300,7 @@ export function RunView({ run, riskIndex, section, onSearch }: { run: Run | null
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader section={section} runId={run.id} onSearch={onSearch} crumbs={[{ label: 'Runs', to: '/runs' }, { label: run.title }]} actions={actions} />
+      <PageHeader section={section} runId={run.id} onSearch={onSearch} crumbs={[{ label: 'Runs', to: '/runs' }, { label: run.title }]} actions={actions} queries={r.queries ?? []} />
       <div className="flex min-h-0 flex-1">
         <main className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-10">
@@ -391,9 +391,6 @@ export function RunView({ run, riskIndex, section, onSearch }: { run: Run | null
         </main>
         {risks[sel] && <Rail risk={risks[sel]} index={sel} total={risks.length} onStep={select} />}
       </div>
-      <StatusBar queries={r.queries ?? []}>
-        {` · ${r.n_matched ?? r.lessons.length} lessons matched · ${r.retrieval}`}
-      </StatusBar>
     </div>
   )
 }

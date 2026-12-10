@@ -7,9 +7,11 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { api, askAgent, type Health, type Query } from '@/lib/api'
 import { go, useRoute } from '@/lib/router'
+import { chats } from '@/lib/chats'
 import { runs, titleFor } from '@/lib/runs'
 import { AskPage } from '@/pages/Ask'
 import { CameBackPage } from '@/pages/CameBack'
+import { GraphPage } from '@/pages/GraphPage'
 import { LessonPage, LessonsPage } from '@/pages/Lessons'
 import { RunsPage } from '@/pages/Runs'
 import { SilosPage } from '@/pages/Silos'
@@ -29,6 +31,7 @@ export default function App() {
   const abortRef = useRef<AbortController | null>(null)
   const runAbort = useRef<AbortController | null>(null)
   const [draft, setDraft] = useState<string | undefined>(undefined)
+  const [chatId, setChatId] = useState<string | null>(null)
 
   useEffect(() => {
     let tries = 0
@@ -37,7 +40,23 @@ export default function App() {
   }, [])
 
   const [head, id] = route.path
-  const section: Section = (['runs', 'silos', 'came-back', 'ask', 'lessons'].includes(head) ? head : 'new') as Section
+
+  // Chat history: /ask/<id> opens a saved conversation, bare /ask starts a new one.
+  useEffect(() => {
+    if (head !== 'ask' || turns.some((t) => t.status === 'streaming')) return
+    if (id && id !== chatId) {
+      setChatId(id)
+      setTurns(chats.get(id)?.turns ?? [])
+    } else if (!id && chatId) {
+      setChatId(null)
+      setTurns([])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [head, id])
+  useEffect(() => {
+    if (chatId && !turns.some((t) => t.status === 'streaming')) chats.put(chatId, turns)
+  }, [turns, chatId])
+  const section: Section = (['runs', 'silos', 'came-back', 'ask', 'lessons', 'graph'].includes(head) ? head : 'new') as Section
   const onSearch = () => setSearch(true)
 
   const runPlan = async (input: string | File, asOf: string | null) => {
@@ -70,6 +89,11 @@ export default function App() {
       { role: 'assistant' as const, content: t.answer },
     ])
     setTurns((ts) => [...ts, turn])
+    if (!chatId) {
+      const cid = chats.newId()
+      setChatId(cid)
+      go(`/ask/${cid}`, {}, true)
+    }
     const update = (fn: (t: Turn) => Turn) => setTurns((ts) => ts.map((t) => (t.id === turn.id ? fn(t) : t)))
     const ctrl = new AbortController()
     abortRef.current = ctrl
@@ -86,7 +110,7 @@ export default function App() {
               steps: t.steps.map((s) => (s.id === ev.id && s.status === 'running' ? { ...s, status: 'done', ms: ev.ms ?? performance.now() - s.startedAt, summary: ev.summary, queries: queries.length, error: ev.summary.startsWith('error') } : s)),
               queries: [...t.queries, ...queries],
             }))
-          } else if (ev.type === 'done') update((t) => ({ ...t, status: 'done' }))
+          } else if (ev.type === 'done') update((t) => ({ ...t, status: 'done', graph: ev.graph?.nodes?.length ? ev.graph : t.graph }))
           else if (ev.type === 'error') update((t) => ({ ...t, status: 'error', error: ev.message }))
         },
         ctrl.signal,
@@ -105,10 +129,11 @@ export default function App() {
   let screen
   if (head === 'runs' && id) screen = <RunView run={runs.get(id)} riskIndex={Number(route.query.get('risk') ?? 1) - 1} section="runs" onSearch={onSearch} />
   else if (head === 'runs') screen = <RunsPage section="runs" onSearch={onSearch} />
+  else if (head === 'graph') screen = <GraphPage section="graph" onSearch={onSearch} component={route.query.get('c') ?? ''} mission={route.query.get('m') ?? ''} />
   else if (head === 'silos') screen = <SilosPage section="silos" onSearch={onSearch} component={route.query.get('c') ?? ''} index={Number(route.query.get('i') ?? 0)} />
   else if (head === 'came-back') screen = <CameBackPage section="came-back" onSearch={onSearch} component={route.query.get('c') ?? ''} index={Number(route.query.get('i') ?? 0)} />
   else if (head === 'lessons' && id) screen = <LessonPage section="lessons" onSearch={onSearch} number={id} />
-  else if (head === 'lessons') screen = <LessonsPage section="lessons" onSearch={onSearch} q={route.query.get('q') ?? ''} n={route.query.get('n') ?? undefined} />
+  else if (head === 'lessons') screen = <LessonsPage section="lessons" onSearch={onSearch} q={route.query.get('q') ?? ''} n={route.query.get('n') ?? undefined} c={route.query.get('c') ?? undefined} />
   else if (head === 'ask') screen = <AskPage section="ask" onSearch={onSearch} turns={turns} busy={turns.some((t) => t.status === 'streaming')} agent={!!health?.agent} onAsk={ask} onStop={stop} onRetry={(tid) => { const t = turns.find((x) => x.id === tid); setTurns((ts) => ts.filter((x) => x.id !== tid)); if (t) ask(t.question) }} />
   else
     screen = (
@@ -123,7 +148,7 @@ export default function App() {
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={200}>
       <div className="flex h-dvh">
-        <Sidebar section={section} runId={head === 'runs' ? id : undefined} onSearch={onSearch} />
+        <Sidebar section={section} runId={head === 'runs' ? id : undefined} chatId={head === 'ask' ? id : undefined} onSearch={onSearch} />
         {screen}
       </div>
       <CommandPalette open={search} onOpenChange={setSearch} />

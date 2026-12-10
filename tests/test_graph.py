@@ -92,3 +92,15 @@ def test_spread_keeps_every_centre_in_the_sample():
     out = _spread(rows, 3)
     assert {r["center"] for r in out} == {"A", "B", "C"}
     assert [r["year"] for r in out] == sorted(r["year"] for r in out)
+
+
+def test_neighbourhood_graph_spans_centres_and_links_every_lesson():
+    from app.graph_tools import neighbourhood
+
+    d = neighbourhood(component="valve", limit=24)
+    nodes = {n["id"]: n for n in d["graph"]["nodes"]}
+    lessons = [n for n in nodes.values() if n["type"] == "Lesson"]
+    assert d["focus"]["type"] == "Component" and len(lessons) == d["lessons"] > 0
+    assert d["centres"] >= 5
+    assert all(e["from"] in nodes and e["to"] in nodes for e in d["graph"]["edges"])
+    assert "error" in neighbourhood(mission="No Such Mission Anywhere")

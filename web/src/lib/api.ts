@@ -191,6 +191,7 @@ const q = (params: Record<string, string | number | undefined | null>) =>
       .map(([k, v]) => [k, String(v)]),
   ).toString()
 
+export type Neighbourhood = { focus: { type: 'Component' | 'Mission'; name: string }; graph: Graph; lessons: number; centres: number; links: number; queries?: Query[] }
 export type Silos = { silos: Silo[]; graph?: Graph; queries?: Query[]; note?: string }
 export type Recurrences = { recurrences: Recurrence[]; graph?: Graph; queries?: Query[] }
 
@@ -209,7 +210,8 @@ export const api = {
   silos: (p: { component?: string; subsystem?: string; min_centers?: number } = {}) => getJSON<Silos>(`/api/silos?${q({ ...p, limit: 20 })}`),
   recurrences: (p: { component?: string; failure_mode?: string } = {}) => getJSON<Recurrences>(`/api/recurrences?${q({ ...p, limit: 20 })}`),
   lesson: (n: string) => getJSON<LessonDetail>(`/api/lesson?${q({ n })}`),
-  search: (text: string, limit = 8) => getJSON<{ results: Lesson[] }>(`/api/search?${q({ q: text, limit })}`),
+  graph: (p: { component?: string; mission?: string }) => getJSON<Neighbourhood>(`/api/graph?${q({ ...p, limit: 24 })}`),
+  search: (text: string, limit = 8, center?: string) => getJSON<{ results: Lesson[] }>(`/api/search?${q({ q: text, limit, center })}`),
 }
 
 /** Stream the agent's events (server-sent events over a POST). */

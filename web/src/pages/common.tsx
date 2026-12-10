@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { PageHeader, StatusBar, type Section } from '@/components/shell'
+import { PageHeader, type Section } from '@/components/shell'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Query } from '@/lib/api'
@@ -14,18 +14,17 @@ interface FrameProps {
   crumbs: { label: string; to?: string }[]
   onSearch: () => void
   queries?: Query[]
-  status?: string
+
   actions?: ReactNode
   children: ReactNode
 }
 
 /** Header, a body that owns its own scrolling, and the Cypher status bar. Pages decide their own width inside. */
-export function Frame({ section, crumbs, onSearch, queries, status, actions, children }: FrameProps) {
+export function Frame({ section, crumbs, onSearch, queries, actions, children }: FrameProps) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader section={section} crumbs={crumbs} onSearch={onSearch} actions={actions} />
+      <PageHeader section={section} crumbs={crumbs} onSearch={onSearch} actions={actions} queries={queries} />
       <div className="flex min-h-0 flex-1">{children}</div>
-      {queries && <StatusBar queries={queries}>{status}</StatusBar>}
     </div>
   )
 }
@@ -173,13 +172,29 @@ export function Prose({ text, className }: { text: string; className?: string })
   )
 }
 
+const ABBR = /(?:\b[A-Za-z]|e\.g|i\.e|etc|Fig|Figs|No|Nos|Vol|Ref|Refs|Dr|Mr|Ms|vs|approx|U\.S|Inc|Co|Jr|Sr)\.$/
+
+/** Split into sentences without breaking on "i.e.", "e.g.", "Fig." or initials. */
+function sentences(text: string): string[] {
+  const out: string[] = []
+  let start = 0
+  for (const m of text.matchAll(/[.!?]["'’”)\]]*\s+(?=[A-Z(“"0-9])/g)) {
+    const end = m.index! + m[0].length
+    if (ABBR.test(text.slice(Math.max(start, m.index! - 8), m.index! + 1))) continue
+    out.push(text.slice(start, end).trim())
+    start = end
+  }
+  out.push(text.slice(start).trim())
+  return out.filter(Boolean)
+}
+
 function Paragraphs({ text }: { text: string }) {
   const blocks = text.split(/\n\s*\n|\n/).map((b) => b.trim()).filter(Boolean)
   const paras = blocks.flatMap((b) => {
     if (b.length < 500) return [b]
-    const sentences = b.match(/[^.!?]+[.!?]+(?:["')\]]+)?\s*|[^.!?]+$/g) ?? [b]
+    const ss = sentences(b)
     const out: string[] = []
-    for (let i = 0; i < sentences.length; i += 3) out.push(sentences.slice(i, i + 3).join('').trim())
+    for (let i = 0; i < ss.length; i += 3) out.push(ss.slice(i, i + 3).join(' '))
     return out
   })
   return (

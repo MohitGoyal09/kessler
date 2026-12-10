@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Code2, FileText, History, Keyboard, Menu, MessageSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, SquareCheckBig, Sun, Unlink } from 'lucide-react'
+import { BookOpen, ChevronRight, Code2, FileText, History, Keyboard, Menu, MessageSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, SquareCheckBig, Sun, Trash2, Unlink, Waypoints } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { CypherList } from '@/components/evidence/CypherList'
 import { Button } from '@/components/ui/button'
@@ -11,17 +11,20 @@ import type { Query } from '@/lib/api'
 import { go, href } from '@/lib/router'
 import { RunMenu } from '@/components/RunMenu'
 import { ago, useRuns } from '@/lib/runs'
+import { chats, useChats } from '@/lib/chats'
+import { toast } from 'sonner'
 import { cn, fmtInt } from '@/lib/utils'
 
-export type Section = 'new' | 'runs' | 'silos' | 'came-back' | 'ask' | 'lessons'
+export type Section = 'new' | 'runs' | 'silos' | 'came-back' | 'ask' | 'lessons' | 'graph'
 
 const GROUPS: { title: string; ids: Section[] }[] = [
   { title: 'Your work', ids: ['runs', 'ask'] },
-  { title: 'The graph', ids: ['silos', 'came-back', 'lessons'] },
+  { title: 'The graph', ids: ['graph', 'silos', 'came-back', 'lessons'] },
 ]
 
 const NAV: { id: Section; label: string; icon: typeof FileText; to: string; count?: number }[] = [
   { id: 'runs', label: 'Runs', icon: SquareCheckBig, to: '/runs' },
+  { id: 'graph', label: 'Graph', icon: Waypoints, to: '/graph' },
   { id: 'silos', label: 'Silos', icon: Unlink, to: '/silos', count: 637 },
   { id: 'came-back', label: 'Came back', icon: History, to: '/came-back' },
   { id: 'ask', label: 'Ask', icon: MessageSquare, to: '/ask' },
@@ -38,8 +41,9 @@ function NavTip({ show, label, children }: { show: boolean; label: string; child
   )
 }
 
-function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, onToggle }: { section: Section; runId?: string; onSearch: () => void; onNavigate?: () => void; collapsed?: boolean; onToggle?: () => void }) {
+function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed = false, onToggle }: { section: Section; runId?: string; chatId?: string; onSearch: () => void; onNavigate?: () => void; collapsed?: boolean; onToggle?: () => void }) {
   const history = useRuns()
+  const talks = useChats()
   const item = cn('press flex h-9 items-center gap-2.5 rounded-lg text-[13.5px] font-medium text-fg-2 hover:bg-accent hover:text-foreground', collapsed ? 'w-9 justify-center' : 'px-2.5')
   return (
     <div className={cn('flex h-full flex-col gap-0.5', collapsed ? 'items-center px-2.5 py-3' : 'p-3')}>
@@ -132,9 +136,9 @@ function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, 
       ))}
       {!collapsed && history.length > 0 && (
         <>
-          <div className="px-2.5 pb-1 text-[12px] font-medium text-muted-foreground">Recent runs</div>
+          <div className="px-2.5 pt-1 pb-1 text-[12px] font-medium text-muted-foreground">Recent runs</div>
           <ul className="flex flex-col gap-0.5">
-            {history.slice(0, 5).map((r) => (
+            {history.slice(0, 4).map((r) => (
               <li key={r.id} className={cn('group relative flex h-9 items-center rounded-lg text-fg-2 hover:bg-accent hover:text-foreground has-[[data-state=open]]:bg-accent', runId === r.id && 'bg-selected text-foreground')}>
                 <a href={href(`/runs/${r.id}`)} onClick={onNavigate} className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] group-hover:pr-9 group-has-[[data-state=open]]:pr-9">
                   <FileText className="size-4 shrink-0" strokeWidth={1.6} />
@@ -142,6 +146,39 @@ function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, 
                   <span className="ml-auto shrink-0 font-mono text-[12px] text-muted-foreground group-hover:invisible group-has-[[data-state=open]]:invisible">{ago(r.createdAt)}</span>
                 </a>
                 <RunMenu run={r} className="absolute right-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100" onDeleted={() => runId === r.id && go('/runs')} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!collapsed && talks.length > 0 && (
+        <>
+          <div className="flex items-center px-2.5 pt-4 pb-1 text-[12px] font-medium text-muted-foreground">
+            Recent chats
+            <a href={href('/ask')} onClick={onNavigate} className="ml-auto rounded px-1 text-[12px] hover:text-foreground" aria-label="New chat">
+              + New
+            </a>
+          </div>
+          <ul className="flex flex-col gap-0.5">
+            {talks.slice(0, 4).map((c) => (
+              <li key={c.id} className={cn('group relative flex h-9 items-center rounded-lg text-fg-2 hover:bg-accent hover:text-foreground', chatId === c.id && 'bg-selected text-foreground')}>
+                <a href={href(`/ask/${c.id}`)} onClick={onNavigate} className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] group-hover:pr-9">
+                  <MessageSquare className="size-4 shrink-0" strokeWidth={1.6} />
+                  <span className="min-w-0 truncate">{c.title}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[12px] text-muted-foreground group-hover:invisible">{ago(c.updatedAt)}</span>
+                </a>
+                <button
+                  type="button"
+                  aria-label={`Delete chat ${c.title}`}
+                  onClick={() => {
+                    chats.remove(c.id)
+                    if (chatId === c.id) go('/ask')
+                    toast(`Deleted “${c.title}”`, { action: { label: 'Undo', onClick: () => chats.restore(c) } })
+                  }}
+                  className="press absolute right-1 grid size-7 place-items-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-background hover:text-foreground focus-visible:opacity-100"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
               </li>
             ))}
           </ul>
@@ -167,7 +204,7 @@ function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, 
   )
 }
 
-export function Sidebar(props: { section: Section; runId?: string; onSearch: () => void }) {
+export function Sidebar(props: { section: Section; runId?: string; chatId?: string; onSearch: () => void }) {
   const [collapsed, setCollapsed] = useSidebar()
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -190,7 +227,7 @@ export function Sidebar(props: { section: Section; runId?: string; onSearch: () 
 }
 
 /** Top bar of every screen: menu (narrow screens), breadcrumb, actions, theme. */
-export function PageHeader({ crumbs, actions, section, runId, onSearch }: { crumbs: { label: string; to?: string }[]; actions?: ReactNode; section: Section; runId?: string; onSearch: () => void }) {
+export function PageHeader({ crumbs, actions, section, runId, onSearch, queries }: { crumbs: { label: string; to?: string }[]; actions?: ReactNode; section: Section; runId?: string; onSearch: () => void; queries?: Query[] }) {
   const [dark, setDark] = useTheme()
   const [menu, setMenu] = useState(false)
   return (
@@ -213,6 +250,7 @@ export function PageHeader({ crumbs, actions, section, runId, onSearch }: { crum
         ))}
       </nav>
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        {queries && <CypherButton queries={queries} />}
         {actions}
         <Button variant="ghost" size="icon" className="size-9" aria-label={dark ? 'Use light theme' : 'Use dark theme'} onClick={() => setDark(!dark)}>
           {dark ? <Sun className="size-4" strokeWidth={1.6} /> : <Moon className="size-4" strokeWidth={1.6} />}
@@ -229,8 +267,8 @@ export function PageHeader({ crumbs, actions, section, runId, onSearch }: { crum
   )
 }
 
-/** Bottom status bar: the Cypher behind this screen, one click away. */
-export function StatusBar({ queries, children }: { queries: Query[]; children?: ReactNode }) {
+/** The Cypher behind this screen, one click (or the backtick key) away, in the header. */
+function CypherButton({ queries }: { queries: Query[] }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -239,21 +277,26 @@ export function StatusBar({ queries, children }: { queries: Query[]; children?: 
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
+  if (!queries.length) return null
   return (
     <>
-      <footer className="no-print flex h-[34px] shrink-0 items-center gap-3 border-t border-border px-4 text-[12.5px] text-muted-foreground sm:px-6">
-        <button type="button" onClick={() => setOpen(true)} disabled={!queries.length} className="press -ml-1.5 flex h-7 items-center gap-1.5 rounded-md px-1.5 font-medium text-fg-2 hover:bg-accent hover:text-foreground disabled:opacity-50">
-          <Code2 className="size-3.5" /> Cypher
-        </button>
-        <span className="min-w-0 truncate">
-          {queries.length} {queries.length === 1 ? 'query' : 'queries'} on <span className="font-mono text-[12px]">data/lessons.rl</span>
-          {children}
-        </span>
-        <Kbd className="ml-auto hidden sm:inline-flex">`</Kbd>
-      </footer>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="sm" className="h-9 gap-1.5 px-2.5 text-muted-foreground hover:text-foreground" onClick={() => setOpen(true)}>
+            <Code2 className="size-4" strokeWidth={1.6} />
+            <span className="hidden sm:inline">Cypher</span>
+            <span className="font-mono text-[12px] tabular-nums">{queries.length}</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          The read-only queries behind this screen <Kbd className="ml-1">`</Kbd>
+        </TooltipContent>
+      </Tooltip>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="h-[55dvh] gap-0 p-0">
-          <SheetTitle className="border-b border-border px-5 py-3 text-[14px]">Cypher behind this screen</SheetTitle>
+        <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[560px]">
+          <SheetTitle className="border-b border-border px-5 py-3.5 text-[14px]">
+            Cypher behind this screen <span className="ml-1 font-mono text-[12px] font-normal text-muted-foreground">data/lessons.rl</span>
+          </SheetTitle>
           <SheetDescription className="sr-only">The exact read-only queries run on the Relate store</SheetDescription>
           <div className="min-h-0 flex-1">
             <CypherList queries={queries} />

@@ -205,7 +205,7 @@ function Browse() {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {!h && Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[58px] rounded-xl" />)}
             {centres.map((c) => (
-              <a key={c.abr} href={href('/lessons', { q: c.name })} className="press rounded-xl border border-border px-3.5 py-2.5 hover:border-border-strong hover:bg-accent/60">
+              <a key={c.abr} href={href('/lessons', { q: c.name === c.abr.toLowerCase() ? (CENTER_NAMES[c.abr] ?? c.abr) : c.name, c: c.abr })} className="press rounded-xl border border-border px-3.5 py-2.5 hover:border-border-strong hover:bg-accent/60">
                 <span className="block truncate text-[13.5px] font-medium">{c.name === c.abr.toLowerCase() ? (CENTER_NAMES[c.abr] ?? c.abr) : c.name}</span>
                 <span className="block font-mono text-[12px] text-muted-foreground">
                   {c.abr} · {fmtInt(c.lessons)}
@@ -219,17 +219,17 @@ function Browse() {
   )
 }
 
-export function LessonsPage({ section, onSearch, q, n }: { section: Section; onSearch: () => void; q: string; n?: string }) {
+export function LessonsPage({ section, onSearch, q, n, c }: { section: Section; onSearch: () => void; q: string; n?: string; c?: string }) {
   const [rows, setRows] = useState<Lesson[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const load = () => {
     if (!q) return
     setRows(null)
     setError(null)
-    api.search(q, 30).then((r) => setRows(r.results), (e) => setError(errText(e)))
+    api.search(q, 30, c).then((r) => setRows(r.results), (e) => setError(errText(e)))
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(load, [q])
+  useEffect(load, [q, c])
   if (!q)
     return (
       <Frame section={section} onSearch={onSearch} crumbs={[{ label: 'Lessons' }]}>
@@ -241,13 +241,13 @@ export function LessonsPage({ section, onSearch, q, n }: { section: Section; onS
     <>
       <div className="sticky top-0 z-10 border-b border-border bg-background/95 px-4 py-4 backdrop-blur">
         <Filter value={q} placeholder="Search lessons" onSubmit={(v) => go('/lessons', v ? { q: v } : {})} />
-        {rows && <p className="mt-2.5 text-[12.5px] text-muted-foreground">{rows.length ? `${rows.length} best matches for “${q}”` : `No lesson matches “${q}”`}</p>}
+        <p className="mt-2.5 text-[12.5px] text-muted-foreground">{!rows ? 'Searching the graph…' : rows.length ? `${rows.length} best matches${c ? ` at ${centre(c)}` : ''} for “${q}”` : `No lesson matches “${q}”`}</p>
       </div>
       {error && <ErrorBox message={error} retry={load} />}
       {!rows && !error && <ListSkeleton n={8} />}
       <ul className="space-y-px p-2">
         {rows?.map((l) => (
-          <ListRow key={l.number} selected={l.number === sel} onSelect={() => go('/lessons', { q, n: l.number }, true)}>
+          <ListRow key={l.number} selected={l.number === sel} onSelect={() => go('/lessons', { q, c, n: l.number }, true)}>
             <span className="block font-mono text-[11.5px] text-muted-foreground">
               LLIS-{l.number} · {l.center} · {l.year}
             </span>
@@ -259,7 +259,22 @@ export function LessonsPage({ section, onSearch, q, n }: { section: Section; onS
   )
   return (
     <Frame section={section} onSearch={onSearch} crumbs={[{ label: 'Lessons', to: '/lessons' }, { label: `“${q}”` }]}>
-      <Split list={list} detail={sel ? <Preview number={sel} /> : <Empty icon={<BookOpen className="size-6" />} title={rows ? 'No results' : 'Searching…'} />} />
+      <Split
+        list={list}
+        detail={
+          sel ? (
+            <Preview number={sel} />
+          ) : rows ? (
+            <Empty icon={<BookOpen className="size-6" />} title="No results">
+              Try a shorter word, a lesson number, or a mission name.
+            </Empty>
+          ) : (
+            <div className="mx-auto w-full max-w-[820px] px-5 py-8 sm:px-10">
+              <ArticleSkeleton />
+            </div>
+          )
+        }
+      />
     </Frame>
   )
 }

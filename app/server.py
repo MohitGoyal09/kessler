@@ -168,6 +168,11 @@ def mission(name: str):
     return _wrap(gt.mission_profile, mission=name)
 
 
+@app.get("/api/graph")
+def graph(component: str | None = None, mission: str | None = None, limit: int = 24):
+    return _wrap(gt.neighbourhood, component=component or None, mission=mission or None, limit=limit)
+
+
 @app.get("/api/path")
 def path(a: str, b: str):
     return _wrap(gt.connection_path, a=a, b=b)

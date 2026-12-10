@@ -7,8 +7,9 @@ import { SEVERE, consequenceLabel, yearSpan } from '@/lib/utils'
 import { Empty, ErrorBox, Filter, Frame, ListHead, ListRow, ListSkeleton, Split, Stat, centre, errText } from './common'
 
 /** One row per centre, a dot per lesson by year (filled = mission lost or injury); dashed arcs join consecutive lessons at
- *  different centres: the references nobody wrote. */
+ *  different centres: the references nobody wrote. Hover or focus a dot for a card; its arcs light up, the rest fade. */
 function SiloMap({ lessons }: { lessons: Silo['lessons'] }) {
+  const [hover, setHover] = useState<string | null>(null)
   const first = (c: string) => Math.min(...lessons.filter((l) => l.center === c).map((l) => l.year))
   const rows = [...new Set(lessons.map((l) => l.center))].sort((a, b) => first(a) - first(b))
   const years = lessons.map((l) => l.year)
@@ -20,51 +21,123 @@ function SiloMap({ lessons }: { lessons: Silo['lessons'] }) {
   const H = rows.length * 32 + 34
   const sorted = [...lessons].sort((a, b) => a.year - b.year)
   const seen: Record<string, number> = {}
+  const pos = Object.fromEntries(
+    sorted.map((l) => {
+      const k = l.center + l.year
+      const dx = (seen[k] = (seen[k] ?? -1) + 1) * 11
+      return [l.number, { x: X(l.year) + dx, y: Y(l.center) }]
+    }),
+  )
   const ticks = [...new Set(Array.from({ length: 5 }, (_, i) => Math.round(y0 + ((y1 - y0) * i) / 4)))]
+  const h = sorted.find((l) => l.number === hover)
+  const hc = h?.center
   return (
     <figure className="rounded-xl border border-border p-4">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${lessons.length} lessons at ${rows.length} centres`}>
-        {rows.map((c) => (
-          <g key={c}>
-            <text x={0} y={Y(c) + 4} fontSize="12" className="fill-[var(--muted-foreground)] font-mono">
-              {c}
+      <div className="relative">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${lessons.length} lessons at ${rows.length} centres`} onMouseLeave={() => setHover(null)}>
+          {rows.map((c) => (
+            <g key={c} className="transition-opacity duration-150" opacity={hc && hc !== c ? 0.45 : 1}>
+              <text x={0} y={Y(c) + 4} fontSize="12" className={hc === c ? 'fill-[var(--foreground)] font-mono' : 'fill-[var(--muted-foreground)] font-mono'}>
+                {c}
+              </text>
+              <line x1={56} x2={W - 8} y1={Y(c)} y2={Y(c)} stroke={hc === c ? 'var(--border-strong)' : 'var(--border)'} />
+            </g>
+          ))}
+          {ticks.map((t) => (
+            <text key={t} x={X(t)} y={H - 4} textAnchor="middle" fontSize="11" className="fill-[var(--muted-foreground)] font-mono">
+              {t}
             </text>
-            <line x1={56} x2={W - 8} y1={Y(c)} y2={Y(c)} stroke="var(--border)" />
-          </g>
-        ))}
-        {ticks.map((t) => (
-          <text key={t} x={X(t)} y={H - 4} textAnchor="middle" fontSize="11" className="fill-[var(--muted-foreground)] font-mono">
-            {t}
-          </text>
-        ))}
-        {sorted.slice(1).map((b, i) => {
-          const a = sorted[i]
-          if (a.center === b.center) return null
-          return <path key={`${a.number}-${b.number}`} d={`M${X(a.year)},${Y(a.center)} C${X(a.year) + 22},${Y(a.center) - 22} ${X(b.year) - 22},${Y(b.center) - 22} ${X(b.year)},${Y(b.center)}`} fill="none" stroke="var(--muted-foreground)" strokeWidth="1.1" strokeDasharray="3 4" opacity="0.7" />
-        })}
-        {sorted.map((l) => {
-          const k = l.center + l.year
-          const dx = (seen[k] = (seen[k] ?? -1) + 1) * 11
-          const sev = SEVERE.includes(l.consequence)
-          return (
-            <a key={l.number} href={href(`/lessons/${l.number}`)} className="cursor-pointer">
-              <title>{`LLIS-${l.number} (${centre(l.center)}, ${l.year}): ${l.title}`}</title>
-              {sev ? (
-                <>
-                  <circle cx={X(l.year) + dx} cy={Y(l.center)} r={6.5} fill="var(--foreground)" />
-                  <circle cx={X(l.year) + dx} cy={Y(l.center)} r={2.5} fill="var(--background)" />
-                </>
-              ) : (
-                <circle cx={X(l.year) + dx} cy={Y(l.center)} r={5.5} fill="var(--background)" stroke="var(--foreground)" strokeWidth={1.8} />
-              )}
-            </a>
-          )
-        })}
-      </svg>
-      <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3 text-[12px] text-muted-foreground">
-        <span>○ a lesson (click to open)</span>
-        <span>◉ mission lost or injury</span>
-        <span>- - - a reference nobody wrote</span>
+          ))}
+          {sorted.slice(1).map((b, i) => {
+            const a = sorted[i]
+            if (a.center === b.center) return null
+            const p = pos[a.number]
+            const q = pos[b.number]
+            const on = hover === a.number || hover === b.number
+            return (
+              <path
+                key={`${a.number}-${b.number}`}
+                d={`M${p.x},${p.y} C${p.x + 22},${p.y - 22} ${q.x - 22},${q.y - 22} ${q.x},${q.y}`}
+                fill="none"
+                stroke={on ? 'var(--foreground)' : 'var(--muted-foreground)'}
+                strokeWidth={on ? 1.6 : 1.1}
+                strokeDasharray="3 4"
+                opacity={hover && !on ? 0.2 : 0.75}
+                className="transition-opacity duration-150"
+              />
+            )
+          })}
+          {sorted.map((l) => {
+            const { x, y } = pos[l.number]
+            const sev = SEVERE.includes(l.consequence)
+            const on = hover === l.number
+            return (
+              <a
+                key={l.number}
+                href={href(`/lessons/${l.number}`)}
+                className="cursor-pointer outline-none"
+                aria-label={`LLIS-${l.number}, ${centre(l.center)}, ${l.year}: ${l.title}`}
+                onMouseEnter={() => setHover(l.number)}
+                onFocus={() => setHover(l.number)}
+                onBlur={() => setHover(null)}
+                style={{ opacity: hover && !on ? 0.55 : 1 }}
+              >
+                <circle cx={x} cy={y} r={7.5} fill="transparent" />
+                {on && <circle cx={x} cy={y} r={11} fill="var(--accent)" stroke="var(--border-strong)" />}
+                {sev ? (
+                  <>
+                    <circle cx={x} cy={y} r={6.5} fill="var(--foreground)" />
+                    <circle cx={x} cy={y} r={2.5} fill="var(--background)" />
+                  </>
+                ) : (
+                  <circle cx={x} cy={y} r={5.5} fill="var(--background)" stroke="var(--foreground)" strokeWidth={1.8} />
+                )}
+              </a>
+            )
+          })}
+        </svg>
+        {h && (
+          <div
+            role="tooltip"
+            className="pointer-events-none absolute z-10 w-[280px] rounded-xl border border-border bg-popover px-3.5 py-3 text-left shadow-lift"
+            style={{
+              left: `${(pos[h.number].x / W) * 100}%`,
+              top: `${(pos[h.number].y / H) * 100}%`,
+              transform: `translate(${pos[h.number].x > W * 0.62 ? 'calc(-100% - 16px)' : '16px'}, ${pos[h.number].y > H * 0.6 ? 'calc(-100% + 8px)' : '-8px'})`,
+            }}
+          >
+            <div className="flex items-center gap-2 font-mono text-[11.5px] text-muted-foreground">
+              LLIS-{h.number} · {h.year}
+              {SEVERE.includes(h.consequence) && <span className="rounded bg-risk-soft px-1.5 font-sans text-[11px] font-medium text-risk">{consequenceLabel(h.consequence)}</span>}
+            </div>
+            <div className="mt-1 text-[13.5px] leading-snug font-medium">{h.title}</div>
+            <div className="mt-1.5 text-[12px] text-muted-foreground">
+              {centre(h.center)} · click to open the lesson
+            </div>
+          </div>
+        )}
+      </div>
+      <figcaption className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border pt-3 text-[12px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <svg viewBox="0 0 12 12" className="size-3" aria-hidden>
+            <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          </svg>
+          a lesson
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg viewBox="0 0 12 12" className="size-3" aria-hidden>
+            <circle cx="6" cy="6" r="5.5" fill="currentColor" />
+            <circle cx="6" cy="6" r="2" fill="var(--background)" />
+          </svg>
+          mission lost or injury
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg viewBox="0 0 20 4" className="h-1 w-5" aria-hidden>
+            <line x1="0" y1="2" x2="20" y2="2" stroke="currentColor" strokeWidth="1.4" strokeDasharray="3 3" />
+          </svg>
+          a reference nobody wrote
+        </span>
+        <span className="ml-auto">Hover a dot for details</span>
       </figcaption>
     </figure>
   )
@@ -160,7 +233,7 @@ export function SilosPage({ section, onSearch, component, index }: { section: Se
     </>
   )
   return (
-    <Frame section={section} onSearch={onSearch} crumbs={[{ label: 'Silos' }]} queries={data?.queries ?? []} status={data ? ` · ${silos.length} silos` : ''}>
+    <Frame section={section} onSearch={onSearch} crumbs={[{ label: 'Silos' }]} queries={data?.queries ?? []}>
       <Split list={list} detail={silo ? <SiloDetail silo={silo} /> : <Empty icon={<Unlink className="size-6" />} title={data ? 'Nothing to show' : 'Loading silos…'} />} />
     </Frame>
   )
