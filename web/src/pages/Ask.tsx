@@ -26,7 +26,9 @@ interface Props {
 /** Ask (message-parts pattern from chatcn on 21st.dev): question, tool steps with timings, answer with lesson links. */
 export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop }: Props) {
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [turns])
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' }) // braces: newer browsers return a Promise here, which React would treat as a cleanup
+  }, [turns])
   const queries = turns.flatMap((t) => t.queries)
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">

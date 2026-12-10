@@ -25,7 +25,9 @@ function Page({ section, crumbs, onSearch, queries, status, children, actions }:
 
 function Filter({ value, placeholder, onSubmit }: { value: string; placeholder: string; onSubmit: (v: string) => void }) {
   const [v, setV] = useState(value)
-  useEffect(() => setV(value), [value])
+  useEffect(() => {
+    setV(value)
+  }, [value])
   return (
     <form className="flex h-10 items-center gap-2 rounded-lg border border-input px-3 focus-within:ring-3 focus-within:ring-ring/15" onSubmit={(e) => (e.preventDefault(), onSubmit(v.trim()))}>
       <Search className="size-4 shrink-0 text-muted-foreground" />

@@ -1,5 +1,5 @@
 import {
-  AlertTriangle, Bug, CalendarClock, ChevronDown, ClipboardList, Clock, Cpu, Download, Droplets, FileQuestion, FlaskConical, Flame, GitBranch, Hammer, History, Link2, MessageSquareWarning, MoreHorizontal, Printer, Radiation, RefreshCcw, Ruler, ShieldOff, Split, Thermometer, Trash2, Unlink, Users, Vibrate, Wrench, Zap,
+  AlertTriangle, Bug, CalendarClock, ChevronDown, ChevronUp, ClipboardList, Clock, Cpu, Download, Droplets, FileQuestion, FlaskConical, Flame, GitBranch, Hammer, History, Link2, MessageSquareWarning, MoreHorizontal, Printer, Radiation, RefreshCcw, Ruler, ShieldOff, Split, Thermometer, Trash2, Unlink, Users, Vibrate, Wrench, Zap,
 } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
@@ -42,6 +42,19 @@ const ICON: Record<string, typeof Bug> = {
   'Lost knowledge or poor documentation': FileQuestion,
 }
 const isSevere = (l: Lesson) => SEVERE.includes(l.consequence ?? '')
+
+/** Evidence strength relative to the top risk, as three ascending bars (shape, not colour). */
+function Strength({ share }: { share: number }) {
+  const n = share > 0.66 ? 3 : share > 0.33 ? 2 : 1
+  const label = ['', 'Weaker match', 'Strong match', 'Strongest match'][n]
+  return (
+    <span className="inline-flex h-4 items-end gap-[2px]" role="img" aria-label={label} title={label}>
+      {[6, 10, 14].map((h, i) => (
+        <span key={h} className={cn('w-[3px] rounded-[1px]', i < n ? 'bg-foreground' : 'bg-border-strong')} style={{ height: h }} />
+      ))}
+    </span>
+  )
+}
 const centre = (c: string) => CENTER_NAMES[c] ?? c
 
 /** Centres as columns, one dot per shown lesson (filled = mission lost or injury), dashed arcs = links nobody wrote. */
@@ -110,12 +123,37 @@ function Section({ title, count, children, open }: { title: string; count?: numb
   )
 }
 
-function RailBody({ risk, index }: { risk: Risk; index: number }) {
+function RailBody({ risk, index, total, onStep }: { risk: Risk; index: number; total: number; onStep: (i: number) => void }) {
   const back = risk.recurrence
+  const lost = risk.lessons.filter(isSevere).length
+  const prop = (label: string, value: React.ReactNode) => (
+    <div className="min-w-0">
+      <dt className="text-[12px] text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 truncate text-[13.5px] font-medium tabular-nums">{value}</dd>
+    </div>
+  )
   return (
     <>
-      <div className="font-mono text-[12px] text-muted-foreground">Risk {String(index + 1).padStart(2, '0')}</div>
+      <div className="flex items-center gap-1">
+        <span className="font-mono text-[12px] text-muted-foreground tabular-nums">
+          Risk {index + 1} / {total}
+        </span>
+        <span className="ml-auto flex">
+          <Button variant="ghost" size="icon" className="size-8" disabled={index === 0} onClick={() => onStep(index - 1)} aria-label="Previous risk (k)">
+            <ChevronUp className="size-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="size-8" disabled={index >= total - 1} onClick={() => onStep(index + 1)} aria-label="Next risk (j)">
+            <ChevronDown className="size-4" />
+          </Button>
+        </span>
+      </div>
       <h2 className="mt-1 text-[18px] leading-snug font-semibold tracking-[-0.01em]">{risk.failure_mode}</h2>
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-[10px] border border-border p-3">
+        {prop('Matching lessons', risk.n_lessons)}
+        {prop('Centres', risk.centers.length)}
+        {prop('Years', yearSpan(risk.years[0], risk.years[1]))}
+        {prop('Missions lost', lost || 'None in top lessons')}
+      </dl>
       {risk.silo ? (
         <p className="mt-4 text-[14.5px] leading-snug">
           <span className="font-semibold">
@@ -125,11 +163,7 @@ function RailBody({ risk, index }: { risk: Risk; index: number }) {
             “{risk.silo.component}” lessons at {risk.silo.centers.map(centre).join(', ')}, {yearSpan(risk.silo.first, risk.silo.last)}. None references another.
           </span>
         </p>
-      ) : (
-        <p className="mt-4 text-[13.5px] text-muted-foreground">
-          {risk.n_lessons} matching lessons at {risk.centers.length} centres, {yearSpan(risk.years[0], risk.years[1])}.
-        </p>
-      )}
+      ) : null}
       <LaneGraph risk={risk} />
       <div className="mt-6">
         <div className="mb-2 text-[12.5px] font-medium text-muted-foreground">Strongest lessons</div>
@@ -190,10 +224,10 @@ function RailBody({ risk, index }: { risk: Risk; index: number }) {
   )
 }
 
-function Rail({ risk, index }: { risk: Risk; index: number }) {
+function Rail(props: { risk: Risk; index: number; total: number; onStep: (i: number) => void }) {
   return (
-    <aside aria-label="Selected risk" className="hidden w-[360px] shrink-0 overflow-y-auto border-l border-border px-5 py-5 xl:block">
-      <RailBody risk={risk} index={index} />
+    <aside aria-label="Selected risk" className="hidden w-[360px] shrink-0 overflow-y-auto border-l border-border px-5 py-4 xl:block">
+      <RailBody {...props} />
     </aside>
   )
 }
@@ -213,6 +247,9 @@ export function RunView({ run, riskIndex, section, onSearch }: { run: Run | null
     return () => window.removeEventListener('keydown', key)
   })
 
+  const scores = risks.map((k) => k.score)
+  const lo = Math.min(...scores)
+  const range = Math.max(...scores) - lo
   const worst = useMemo(() => (risks[0]?.lessons ?? []).filter(isSevere).slice(0, 2), [risks])
 
   if (!run)
@@ -310,7 +347,7 @@ export function RunView({ run, riskIndex, section, onSearch }: { run: Run | null
                               {k.n_lessons} lessons · {k.centers.length} {k.centers.length === 1 ? 'centre' : 'centres'}
                             </span>
                           </span>
-                          <span className="col-span-3 flex flex-wrap justify-start gap-1.5 pl-[60px] sm:col-span-1 sm:justify-end sm:pl-0">
+                          <span className="col-span-3 flex flex-wrap items-center justify-start gap-1.5 pl-[60px] sm:col-span-1 sm:justify-end sm:pl-0">
                             {k.silo && (
                               <Chip tone="silo" icon={Unlink}>
                                 Silo
@@ -322,6 +359,9 @@ export function RunView({ run, riskIndex, section, onSearch }: { run: Run | null
                               </Chip>
                             )}
                             {lost > 0 && <Chip tone="loss">{lost === 1 ? '1 mission lost' : `${lost} missions lost`}</Chip>}
+                            <span className="ml-1.5 hidden sm:inline-flex">
+                              <Strength share={range > 0 ? (k.score - lo) / range : 1} />
+                            </span>
                           </span>
                         </button>
                       </li>
@@ -330,7 +370,7 @@ export function RunView({ run, riskIndex, section, onSearch }: { run: Run | null
                 </ol>
                 {risks[sel] && (
                   <section aria-label="Selected risk" className="mt-8 rounded-[10px] border border-border p-4 xl:hidden">
-                    <RailBody risk={risks[sel]} index={sel} />
+                    <RailBody risk={risks[sel]} index={sel} total={risks.length} onStep={select} />
                   </section>
                 )}
                 <p className="mt-4 text-[12.5px] text-muted-foreground">
@@ -348,7 +388,7 @@ export function RunView({ run, riskIndex, section, onSearch }: { run: Run | null
             )}
           </div>
         </main>
-        {risks[sel] && <Rail risk={risks[sel]} index={sel} />}
+        {risks[sel] && <Rail risk={risks[sel]} index={sel} total={risks.length} onStep={select} />}
       </div>
       <StatusBar queries={r.queries ?? []}>
         {` · ${r.n_matched ?? r.lessons.length} lessons matched · ${r.retrieval}`}

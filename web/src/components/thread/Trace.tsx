@@ -1,57 +1,55 @@
 import { Check, ChevronRight, CircleAlert } from 'lucide-react'
-import { useState } from 'react'
-import { cn, toolLabel } from '../../lib/utils'
+import { useEffect, useState } from 'react'
 import { Spinner } from '@/components/primitives'
+import { cn, toolLabel } from '@/lib/utils'
 import type { Step } from './types'
 
 function stepInput(input: Record<string, unknown>) {
   const v = input.lesson ?? input.query ?? input.component ?? input.mission ?? input.a ?? input.failure_mode
-  if (input.plan) return `${String(input.plan).length.toLocaleString()} characters`
+  if (input.plan) return `${String(input.plan).length.toLocaleString()} characters of plan`
   return typeof v === 'string' ? v : ''
 }
 
-function StepRow({ step }: { step: Step }) {
-  return (
-    <li className="flex items-center gap-2.5 py-1 text-[13px]">
-      <span className="grid size-4 shrink-0 place-items-center">
-        {step.status === 'running' ? <Spinner className="text-muted-foreground" /> : step.error ? <CircleAlert className="size-3.5 text-recur" /> : <Check className="size-3.5 text-ok" />}
-      </span>
-      <span className={cn('shrink-0', step.status === 'running' ? 'pulse-text' : 'text-foreground')}>{toolLabel[step.name] ?? step.name}</span>
-      <span className="min-w-0 truncate text-muted-foreground">{stepInput(step.input)}</span>
-      {step.summary && step.status === 'done' && <span className="hidden shrink-0 text-[12px] text-faint sm:inline">{step.summary.slice(0, 40)}</span>}
-      {step.ms !== undefined && <span className="ml-auto shrink-0 font-mono text-[12px] text-faint tabular-nums">{(step.ms / 1000).toFixed(1)}s</span>}
-    </li>
-  )
-}
+const secs = (ms: number) => (ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1)} s`)
 
-/** The agent's tool calls, live while it works, folded into one line when it is done. */
+/** The agent's work (pattern: Braintrust "Used 5 tools · 8s", Retool agent steps): open while it works, one summary line
+ *  when done; expanding shows a timeline of tool calls with what each found and how long it took. */
 export function Trace({ steps, done }: { steps: Step[]; done: boolean }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!done)
+  useEffect(() => {
+    setOpen(!done)
+  }, [done])
   if (!steps.length) return null
+  const total = steps.reduce((t, s) => t + (s.ms ?? 0), 0)
   const queries = steps.reduce((n, s) => n + (s.queries ?? 0), 0)
-  const reads = steps.filter((s) => s.name === 'get_lesson').length
-  if (!done || open) {
-    return (
-      <div className="mb-3 rounded-xl border border-border bg-card/60 px-3 py-1.5">
-        {done && (
-          <button type="button" onClick={() => setOpen(false)} className="press flex w-full items-center gap-1.5 py-1 text-[13px] text-muted-foreground hover:text-foreground">
-            <ChevronRight className="size-3.5 rotate-90 transition-transform duration-200" /> Hide steps
-          </button>
-        )}
-        <ol>
+  return (
+    <div className="mb-4">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="press -ml-1 inline-flex h-7 items-center gap-1.5 rounded-md px-1 text-[13px] text-muted-foreground hover:text-foreground">
+        {done ? <Check className="size-3.5" /> : <Spinner className="size-3.5" />}
+        <span className={cn(!done && 'pulse-text')}>
+          {done ? `Used ${steps.length} ${steps.length === 1 ? 'tool' : 'tools'}` : 'Working'}
+          {queries > 0 && ` · ${queries} Cypher ${queries === 1 ? 'query' : 'queries'}`}
+          {done && total > 0 && ` · ${secs(total)}`}
+        </span>
+        <ChevronRight className={cn('size-3.5 transition-transform duration-200', open && 'rotate-90')} />
+      </button>
+      {open && (
+        <ol className="mt-2 ml-[7px] border-l border-border pl-4">
           {steps.map((s) => (
-            <StepRow key={s.id} step={s} />
+            <li key={s.id} className="relative py-1.5">
+              <span className="absolute top-[9px] -left-[23px] grid size-3.5 place-items-center rounded-full bg-background">
+                {s.status === 'running' ? <Spinner className="size-3 text-muted-foreground" /> : s.error ? <CircleAlert className="size-3.5 text-risk" /> : <span className="size-2 rounded-full bg-foreground" />}
+              </span>
+              <div className="flex items-baseline gap-2 text-[13px]">
+                <span className={cn('shrink-0 font-medium', s.status === 'running' && 'pulse-text')}>{toolLabel[s.name] ?? s.name}</span>
+                <span className="min-w-0 truncate text-muted-foreground">{stepInput(s.input)}</span>
+                {s.ms !== undefined && <span className="ml-auto shrink-0 font-mono text-[11.5px] text-muted-foreground tabular-nums">{secs(s.ms)}</span>}
+              </div>
+              {s.summary && s.status === 'done' && <div className="font-mono text-[12px] text-muted-foreground">{s.summary}</div>}
+            </li>
           ))}
         </ol>
-      </div>
-    )
-  }
-  return (
-    <button type="button" onClick={() => setOpen(true)} className="press mb-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-      <ChevronRight className="size-3.5 transition-transform duration-200" />
-      {steps.length} {steps.length === 1 ? 'step' : 'steps'}
-      {reads > 0 && ` · read ${reads} ${reads === 1 ? 'lesson' : 'lessons'}`}
-      {queries > 0 && ` · ${queries} Cypher ${queries === 1 ? 'query' : 'queries'}`}
-    </button>
+      )}
+    </div>
   )
 }

@@ -32,7 +32,7 @@ export function Answer({ text, onCite }: Props) {
               <button
                 type="button"
                 onClick={() => onCite(decodeURIComponent(href.slice(CITE.length)))}
-                className="press mx-0.5 inline-flex translate-y-[-1px] items-center rounded-md border border-border bg-card px-1.5 py-px align-baseline font-mono text-[13px] text-foreground shadow-card hover:border-link hover:text-link"
+                className="press mx-0.5 inline-flex translate-y-[-1px] items-center rounded-[5px] border border-border bg-muted px-1 align-baseline font-mono text-[12.5px] text-foreground hover:border-border-strong hover:bg-accent"
                 title="Open this lesson"
               >
                 {children}
