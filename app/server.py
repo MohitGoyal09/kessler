@@ -1,0 +1,163 @@
+"""FastAPI server: streaming agent, direct graph endpoints, MCP at /mcp, and the static UI."""
+import contextlib
+import json
+import os
+from pathlib import Path
+
+# load .env (no extra dependency)
+_env = Path(__file__).resolve().parent.parent / ".env"
+if _env.exists():
+    for _line in _env.read_text().splitlines():
+        if "=" in _line and not _line.lstrip().startswith("#"):
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+
+from fastapi import FastAPI, Form, Request, UploadFile  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+from starlette.concurrency import run_in_threadpool  # noqa: E402
+
+from . import graph_tools as gt  # noqa: E402
+from . import llm  # noqa: E402
+from .agent import run  # noqa: E402
+from .documents import extract_text  # noqa: E402
+from .mcp_server import mcp  # noqa: E402
+from .premortem import MAX_PLAN_CHARS, premortem  # noqa: E402
+from .relate_db import STORE, with_queries  # noqa: E402
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_app):
+    if os.getenv("SKIP_BOOTSTRAP") != "1":
+        from .bootstrap import ensure_graph
+        ensure_graph()
+    async with mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Hindsight", lifespan=lifespan)
+app.mount("/mcp", mcp.streamable_http_app())
+STATIC = Path(__file__).parent / "static"
+STATIC.mkdir(exist_ok=True)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.get("/")
+def index():
+    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache, must-revalidate"})
+
+
+@app.get("/api/health")
+def health():
+    try:
+        return {"ok": True, "stats": gt.stats(), "model": llm.MODEL, "agent": llm.has_key(), "store": STORE.name}
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=503)
+
+
+MAX_MESSAGE_CHARS = 20_000
+MAX_UPLOAD_BYTES = 5_000_000
+
+
+async def _json(req):
+    """Request body as a dict; anything else (array, string, bad JSON) becomes an empty dict."""
+    try:
+        body = await req.json()
+    except ValueError:
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def _clean_messages(raw):
+    """Keep the last 12 user/assistant turns with string content, each capped in length."""
+    if not isinstance(raw, list):
+        return []
+    out = [{"role": m["role"], "content": m["content"][:MAX_MESSAGE_CHARS]} for m in raw[-12:]
+           if isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)]
+    return out if out and out[-1]["role"] == "user" else []
+
+
+@app.post("/api/ask")
+async def ask(req: Request):
+    messages = _clean_messages((await _json(req)).get("messages"))
+    if not messages:
+        return JSONResponse({"error": "messages must be a list of {role, content} with text content"}, status_code=400)
+
+    def stream():
+        for ev in run(messages):
+            yield f"data: {json.dumps(ev, default=str)}\n\n"
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+def _wrap(fn, **kw):
+    try:
+        return JSONResponse(json.loads(json.dumps(with_queries(fn, **kw), default=str)))
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+
+
+@app.post("/api/premortem")
+async def premortem_api(req: Request):
+    body = await _json(req)
+    return await run_in_threadpool(_wrap, premortem, plan=str(body.get("plan", "")),
+                                   as_of=str(body.get("as_of") or "") or None)
+
+
+@app.post("/api/premortem/upload")
+async def premortem_upload(file: UploadFile, as_of: str | None = Form(None)):
+    """Pre-mortem for a plan uploaded as .docx, .pdf, .txt or .md."""
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        return JSONResponse({"error": "File is larger than 5 MB."}, status_code=413)
+    try:
+        text = await run_in_threadpool(extract_text, file.filename or "", data)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    resp = await run_in_threadpool(_wrap, premortem, plan=text, as_of=as_of or None)
+    body = json.loads(resp.body)
+    if "error" not in body:
+        body["text"], body["filename"] = text[:MAX_PLAN_CHARS], file.filename
+    return JSONResponse(body, status_code=resp.status_code)
+
+
+@app.get("/api/search")
+def search(q: str, limit: int = 10, center: str | None = None, as_of: str | None = None):
+    return _wrap(gt.search_lessons, query=q, limit=limit, center=center or None, as_of=as_of or None)
+
+
+@app.get("/api/lesson")
+def lesson(n: str):
+    return _wrap(gt.get_lesson, lesson=n)
+
+
+@app.get("/api/silos")
+def silos(component: str | None = None, subsystem: str | None = None, min_centers: int = 3, limit: int = 12):
+    return _wrap(gt.find_silos, component=component or None, subsystem=subsystem or None,
+                 min_centers=min_centers, limit=limit)
+
+
+@app.get("/api/recurrences")
+def recurrences(component: str | None = None, failure_mode: str | None = None, limit: int = 12):
+    return _wrap(gt.find_recurrences, component=component or None, failure_mode=failure_mode or None, limit=limit)
+
+
+@app.get("/api/component")
+def component(name: str):
+    return _wrap(gt.component_profile, component=name)
+
+
+@app.get("/api/mission")
+def mission(name: str):
+    return _wrap(gt.mission_profile, mission=name)
+
+
+@app.get("/api/path")
+def path(a: str, b: str):
+    return _wrap(gt.connection_path, a=a, b=b)
+
+
+@app.get("/api/stats")
+def stats():
+    return _wrap(gt.stats)

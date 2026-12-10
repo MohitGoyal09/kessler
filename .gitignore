@@ -1,0 +1,17 @@
+.env
+__pycache__/
+*.pyc
+data/*.jsonl
+data/*.parquet
+data/tar/
+work/
+.venv/
+.DS_Store
+web/node_modules/
+web/.impeccable/hook.cache.json
+.impeccable/hook.cache.json
+.gstack/
+data/raw/*.json
+!data/extracted.jsonl
+data/extract.log
+app/static/
