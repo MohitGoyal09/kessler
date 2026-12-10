@@ -2,6 +2,13 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-10T16:59:42.469Z",
+        "reason": "assistant decision: Operate surface; design-consultation lists Instrument Sans as acceptable body/UI face; recorded in DESIGN.md"
+      }
+    ]
   }
 }

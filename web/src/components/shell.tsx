@@ -1,9 +1,11 @@
-import { BookOpen, ChevronRight, Code2, FileText, History, Menu, MessageSquare, Moon, Plus, Search, SquareCheckBig, Sun, Unlink } from 'lucide-react'
+import { BookOpen, ChevronRight, Code2, FileText, History, Menu, MessageSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, SquareCheckBig, Sun, Unlink } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { CypherList } from '@/components/evidence/CypherList'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useSidebar } from '@/hooks/useSidebar'
 import { useTheme } from '@/hooks/useTheme'
 import type { Query } from '@/lib/api'
 import { href } from '@/lib/router'
@@ -20,31 +22,73 @@ const NAV: { id: Section; label: string; icon: typeof FileText; to: string; coun
   { id: 'lessons', label: 'Lessons', icon: BookOpen, to: '/lessons', count: 2117 },
 ]
 
-function SidebarBody({ section, runId, onSearch, onNavigate }: { section: Section; runId?: string; onSearch: () => void; onNavigate?: () => void }) {
-  const history = useRuns()
-  const item = 'press flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium text-fg-2 hover:bg-accent hover:text-foreground'
+function NavTip({ show, label, children }: { show: boolean; label: string; children: ReactNode }) {
+  if (!show) return <>{children}</>
   return (
-    <div className="flex h-full flex-col gap-0.5 p-3">
-      <a href={href('/')} onClick={onNavigate} className="mb-3 flex items-center gap-2.5 px-2 py-1.5 text-[15px] font-semibold">
-        <span aria-hidden className="grid size-6 place-items-center rounded-md bg-primary text-[13px] text-primary-foreground">
-          H
-        </span>
-        Hindsight
-      </a>
-      <a href={href('/new')} onClick={onNavigate} className="press mb-3 flex h-9 items-center gap-2 rounded-lg bg-primary px-2.5 text-[13.5px] font-medium text-primary-foreground hover:opacity-90">
-        <Plus className="size-4" /> New pre-mortem <Kbd className="ml-auto bg-transparent text-primary-foreground/60">N</Kbd>
-      </a>
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, onToggle }: { section: Section; runId?: string; onSearch: () => void; onNavigate?: () => void; collapsed?: boolean; onToggle?: () => void }) {
+  const history = useRuns()
+  const item = cn('press flex h-9 items-center gap-2.5 rounded-lg text-[13.5px] font-medium text-fg-2 hover:bg-accent hover:text-foreground', collapsed ? 'w-9 justify-center' : 'px-2.5')
+  return (
+    <div className={cn('flex h-full flex-col gap-0.5', collapsed ? 'items-center px-2.5 py-3' : 'p-3')}>
+      <div className={cn('mb-3 flex items-center', collapsed ? 'flex-col gap-2' : 'gap-2')}>
+        <a href={href('/')} onClick={onNavigate} className={cn('flex min-w-0 items-center gap-2.5 py-1.5 text-[15px] font-semibold', !collapsed && 'flex-1 px-2')} aria-label="Hindsight home">
+          <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-primary text-[13px] text-primary-foreground">
+            H
+          </span>
+          {!collapsed && 'Hindsight'}
+        </a>
+        {onToggle && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" onClick={onToggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="press grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+                {collapsed ? <PanelLeftOpen className="size-4" strokeWidth={1.6} /> : <PanelLeftClose className="size-4" strokeWidth={1.6} />}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {collapsed ? 'Expand' : 'Collapse'} <Kbd className="ml-1">⌘B</Kbd>
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+      <NavTip show={collapsed} label="New pre-mortem (N)">
+        <a
+          href={href('/new')}
+          onClick={onNavigate}
+          aria-label="New pre-mortem"
+          className={cn('press mb-3 flex h-9 items-center gap-2 rounded-lg bg-primary text-[13.5px] font-medium text-primary-foreground hover:opacity-90', collapsed ? 'w-9 justify-center' : 'px-2.5')}
+        >
+          <Plus className="size-4 shrink-0" />
+          {!collapsed && (
+            <>
+              New pre-mortem <Kbd className="ml-auto bg-transparent text-primary-foreground/60">N</Kbd>
+            </>
+          )}
+        </a>
+      </NavTip>
       <nav aria-label="Views" className="flex flex-col gap-0.5">
         {NAV.map(({ id, label, icon: Icon, to, count }) => (
-          <a key={id} href={href(to)} onClick={onNavigate} aria-current={section === id ? 'page' : undefined} className={cn(item, section === id && 'bg-selected text-foreground')}>
-            <Icon className="size-4 shrink-0" strokeWidth={1.6} />
-            {label}
-            {id === 'runs' && history.length > 0 && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{history.length}</span>}
-            {count !== undefined && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{fmtInt(count)}</span>}
-          </a>
+          <NavTip key={id} show={collapsed} label={label}>
+            <a href={href(to)} onClick={onNavigate} aria-label={collapsed ? label : undefined} aria-current={section === id ? 'page' : undefined} className={cn(item, section === id && 'bg-selected text-foreground')}>
+              <Icon className="size-4 shrink-0" strokeWidth={1.6} />
+              {!collapsed && (
+                <>
+                  {label}
+                  {id === 'runs' && history.length > 0 && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{history.length}</span>}
+                  {count !== undefined && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{fmtInt(count)}</span>}
+                </>
+              )}
+            </a>
+          </NavTip>
         ))}
       </nav>
-      {history.length > 0 && (
+      {!collapsed && history.length > 0 && (
         <>
           <div className="px-2.5 pt-5 pb-1.5 text-[12px] font-medium text-muted-foreground">Recent</div>
           <ul className="flex flex-col gap-0.5">
@@ -60,17 +104,38 @@ function SidebarBody({ section, runId, onSearch, onNavigate }: { section: Sectio
           </ul>
         </>
       )}
-      <button type="button" onClick={onSearch} className="press mt-auto flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-muted-foreground hover:bg-accent hover:text-foreground">
-        <Search className="size-4" strokeWidth={1.6} /> Find a lesson <Kbd className="ml-auto">⌘K</Kbd>
-      </button>
+      <NavTip show={collapsed} label="Search (⌘K)">
+        <button type="button" onClick={onSearch} aria-label="Search" className={cn('press mt-auto flex h-9 items-center gap-2.5 rounded-lg text-[13.5px] text-muted-foreground hover:bg-accent hover:text-foreground', collapsed ? 'w-9 justify-center' : 'px-2.5')}>
+          <Search className="size-4 shrink-0" strokeWidth={1.6} />
+          {!collapsed && (
+            <>
+              Search <Kbd className="ml-auto">⌘K</Kbd>
+            </>
+          )}
+        </button>
+      </NavTip>
     </div>
   )
 }
 
 export function Sidebar(props: { section: Section; runId?: string; onSearch: () => void }) {
+  const [collapsed, setCollapsed] = useSidebar()
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'b' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        setCollapsed(!collapsed)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [collapsed, setCollapsed])
   return (
-    <aside aria-label="Sidebar" className="no-print hidden w-[240px] shrink-0 border-r border-border bg-sidebar lg:block">
-      <SidebarBody {...props} />
+    <aside
+      aria-label="Sidebar"
+      className={cn('no-print hidden shrink-0 overflow-hidden border-r border-border bg-sidebar transition-[width] duration-200 ease-out motion-reduce:transition-none lg:block', collapsed ? 'w-[56px]' : 'w-[240px]')}
+    >
+      <SidebarBody {...props} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
     </aside>
   )
 }
