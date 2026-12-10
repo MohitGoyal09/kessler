@@ -116,15 +116,15 @@ def _wait(fut):
 
 
 
-STRING_RE = re.compile(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"")  # only to find LIMIT outside strings
-COMMENT_RE = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+# One left-to-right pass over strings and comments (two separate passes can be fooled by a quote inside a comment).
+TOKEN_RE = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"", re.S)
 MAX_ROWS = 50
 
 
 def guarded_read(query: str) -> list[dict]:
     """Run free-form Cypher only if Relate's own classifier says it is a pure read. Raises ValueError otherwise."""
     kind = _wait(_LANES["adhoc"].submit(lambda conn: conn.classify(query).query_type))
-    code = COMMENT_RE.sub(" ", STRING_RE.sub("''", query))
+    code = TOKEN_RE.sub(lambda m: "''" if m.group(0)[0] in "'\"" else " ", query)
     # second guard: the engine already refuses file and URL loads by default, but never allow them here
     if kind != "r" or re.search(r"\bLOAD\s+CSV\b|\bUSE\b", code, re.I):
         raise ValueError("Only read-only queries are allowed.")

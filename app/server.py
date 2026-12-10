@@ -3,6 +3,7 @@ import contextlib
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 # load .env (no extra dependency)
 _env = Path(__file__).resolve().parent.parent / ".env"
@@ -15,6 +16,7 @@ if _env.exists():
 from fastapi import FastAPI, Form, Request, UploadFile  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
+from starlette.middleware.trustedhost import TrustedHostMiddleware  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
 
 from . import graph_tools as gt  # noqa: E402
@@ -36,6 +38,19 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="Hindsight", lifespan=lifespan)
+# Local-first server: only answer for localhost (or hosts listed in ALLOWED_HOSTS), which blocks DNS rebinding, and
+# refuse cross-site POSTs, so another web page open in the same browser cannot drive the agent or spend the API key.
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"] + [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()]
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+
+
+@app.middleware("http")
+async def same_origin_posts(req: Request, call_next):
+    origin = req.headers.get("origin")
+    if req.method == "POST" and origin and urlparse(origin).hostname not in ALLOWED_HOSTS:
+        return JSONResponse({"error": "cross-origin request refused"}, status_code=403)
+    return await call_next(req)
+
 app.mount("/mcp", mcp.streamable_http_app())
 STATIC = Path(__file__).parent / "static"
 STATIC.mkdir(exist_ok=True)
