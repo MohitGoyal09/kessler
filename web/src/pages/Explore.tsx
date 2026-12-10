@@ -1,5 +1,6 @@
 import { ArrowRight, ExternalLink, FileText, History, Search, Unlink } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { RunMenu } from '@/components/RunMenu'
 import { Chip, PageHeader, StatusBar, type Section } from '@/components/shell'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -90,6 +91,9 @@ export function RunsPage({ section, onSearch }: { section: Section; onSearch: ()
               <th className="py-2 font-medium">Top risk</th>
               <th className="hidden py-2 font-medium sm:table-cell">Flags</th>
               <th className="py-2 text-right font-medium">When</th>
+              <th className="w-10 py-2">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -112,6 +116,9 @@ export function RunsPage({ section, onSearch }: { section: Section; onSearch: ()
                     </span>
                   </td>
                   <td className="py-3 text-right font-mono text-[12.5px] text-muted-foreground">{ago(r.createdAt)}</td>
+                  <td className="w-10 py-3 pl-2 text-right">
+                    <RunMenu run={r} />
+                  </td>
                 </tr>
               )
             })}

@@ -50,7 +50,7 @@ export function Composer({ onSend, onStop, busy, disabled, placeholder }: { onSe
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
             send()
-          }
+          } else if (e.key === 'Escape' && busy) onStop?.()
         }}
         className="min-h-6 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-[15px] leading-relaxed outline-none placeholder:text-muted-foreground focus-visible:outline-none disabled:opacity-60"
       />

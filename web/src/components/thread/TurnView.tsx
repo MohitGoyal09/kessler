@@ -64,7 +64,7 @@ function Sources({ numbers }: { numbers: string[] }) {
   )
 }
 
-export function TurnView({ turn, onCite }: { turn: Turn; onCite: (lesson: string) => void }) {
+export function TurnView({ turn, onCite, onRetry }: { turn: Turn; onCite: (lesson: string) => void; onRetry?: () => void }) {
   const [copied, setCopied] = useState(false)
   const [full, setFull] = useState(false)
   const done = turn.status !== 'streaming'
@@ -92,9 +92,14 @@ export function TurnView({ turn, onCite }: { turn: Turn; onCite: (lesson: string
       <Trace steps={turn.steps} done={done} />
       {turn.answer ? <Answer text={turn.answer} onCite={onCite} /> : !done && !turn.steps.length && <p className="pulse-text text-[14px] text-muted-foreground">Reading the question…</p>}
       {turn.status === 'error' && (
-        <p role="alert" className="mt-2 rounded-lg bg-risk-soft px-3 py-2 text-[13.5px] text-risk">
-          {turn.error}
-        </p>
+        <div role="alert" className="mt-2 flex items-center gap-3 rounded-lg bg-risk-soft px-3 py-2 text-[13.5px] text-risk">
+          <span className="min-w-0 flex-1">{turn.error}</span>
+          {onRetry && (
+            <Button variant="outline" size="sm" className="h-8 shrink-0 bg-background" onClick={onRetry}>
+              Retry
+            </Button>
+          )}
+        </div>
       )}
       {done && turn.answer && (
         <>

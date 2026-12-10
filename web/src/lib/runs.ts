@@ -52,6 +52,9 @@ export const runs = {
     return { run: full, saved }
   },
   remove: (id: string) => save(load().filter((r) => r.id !== id)),
+  rename: (id: string, title: string) => save(load().map((r) => (r.id === id ? { ...r, title: title.trim() || r.title } : r))),
+  /** Put a deleted run back where it was (Undo). */
+  restore: (run: Run) => save([...load().filter((r) => r.id !== run.id), run].sort((a, b) => b.createdAt - a.createdAt).slice(0, MAX)),
 }
 
 export function useRuns(): Run[] {

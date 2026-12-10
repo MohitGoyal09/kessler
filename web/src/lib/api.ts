@@ -177,8 +177,8 @@ async function getJSON<T>(url: string): Promise<T> {
   return body as T
 }
 
-async function postJSON<T>(url: string, payload: unknown): Promise<T> {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+async function postJSON<T>(url: string, payload: unknown, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal })
   const body = await res.json()
   if (!res.ok || body?.error) throw new Error(body?.error || `Request failed (${res.status})`)
   return body as T
@@ -196,12 +196,12 @@ export type Recurrences = { recurrences: Recurrence[]; graph?: Graph; queries?: 
 
 export const api = {
   health: () => getJSON<Health>('/api/health'),
-  premortem: (plan: string, asOf?: string | null) => postJSON<Premortem>('/api/premortem', { plan, as_of: asOf || null }).then((r) => ({ ...r, text: plan })),
-  async premortemUpload(file: File, asOf?: string | null): Promise<Premortem> {
+  premortem: (plan: string, asOf?: string | null, signal?: AbortSignal) => postJSON<Premortem>('/api/premortem', { plan, as_of: asOf || null }, signal).then((r) => ({ ...r, text: plan })),
+  async premortemUpload(file: File, asOf?: string | null, signal?: AbortSignal): Promise<Premortem> {
     const form = new FormData()
     form.append('file', file)
     if (asOf) form.append('as_of', asOf)
-    const res = await fetch('/api/premortem/upload', { method: 'POST', body: form })
+    const res = await fetch('/api/premortem/upload', { method: 'POST', body: form, signal })
     const body = await res.json()
     if (!res.ok || body?.error) throw new Error(body?.error || 'Upload failed')
     return body

@@ -24,6 +24,8 @@ export default function App() {
   const [runError, setRunError] = useState<string | null>(null)
   const [turns, setTurns] = useState<Turn[]>([])
   const abortRef = useRef<AbortController | null>(null)
+  const runAbort = useRef<AbortController | null>(null)
+  const [draft, setDraft] = useState<string | undefined>(undefined)
 
   useEffect(() => {
     let tries = 0
@@ -39,14 +41,19 @@ export default function App() {
     const plan = typeof input === 'string' ? input : `Reading ${input.name}…`
     setRunError(null)
     setRunning({ plan, asOf })
+    if (typeof input === 'string') setDraft(input)
     go('/new')
+    const ctrl = new AbortController()
+    runAbort.current = ctrl
     try {
-      const result = typeof input === 'string' ? await api.premortem(input, asOf) : await api.premortemUpload(input, asOf)
+      const result = typeof input === 'string' ? await api.premortem(input, asOf, ctrl.signal) : await api.premortemUpload(input, asOf, ctrl.signal)
       const text = result.text ?? plan
       const { run, saved } = runs.add({ title: titleFor(text, result.profile.summary), plan: text, asOf, result })
       if (!saved) toast('This run is kept until you close the tab (browser storage is full or blocked).')
+      setDraft(undefined)
       go(`/runs/${run.id}`, { risk: 1 })
     } catch (e) {
+      if (ctrl.signal.aborted) return
       setRunError(`${errText(e)}. Your plan is still in the box: edit it and run again.`)
     } finally {
       setRunning(null)
@@ -99,13 +106,13 @@ export default function App() {
   else if (head === 'came-back') screen = <CameBackPage section="came-back" onSearch={onSearch} component={route.query.get('c') ?? ''} />
   else if (head === 'lessons' && id) screen = <LessonPage section="lessons" onSearch={onSearch} number={id} />
   else if (head === 'lessons') screen = <LessonsPage section="lessons" onSearch={onSearch} q={route.query.get('q') ?? ''} />
-  else if (head === 'ask') screen = <AskPage section="ask" onSearch={onSearch} turns={turns} busy={turns.some((t) => t.status === 'streaming')} agent={!!health?.agent} onAsk={ask} onStop={stop} />
+  else if (head === 'ask') screen = <AskPage section="ask" onSearch={onSearch} turns={turns} busy={turns.some((t) => t.status === 'streaming')} agent={!!health?.agent} onAsk={ask} onStop={stop} onRetry={(tid) => { const t = turns.find((x) => x.id === tid); setTurns((ts) => ts.filter((x) => x.id !== tid)); if (t) ask(t.question) }} />
   else
     screen = (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageHeader section="new" onSearch={onSearch} crumbs={[{ label: running ? 'Running' : 'New pre-mortem' }]} />
         <main className="min-h-0 flex-1 overflow-y-auto">
-          <NewRun key={from ?? 'new'} running={running} error={runError} onRun={runPlan} initial={from ? (runs.get(from)?.plan ?? '') : undefined} />
+          <NewRun key={from ?? 'new'} running={running} error={runError} onRun={runPlan} onCancel={() => (runAbort.current?.abort(), setRunning(null))} initial={from ? (runs.get(from)?.plan ?? '') : draft} />
         </main>
       </div>
     )

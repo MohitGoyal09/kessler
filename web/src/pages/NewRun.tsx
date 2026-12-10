@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight, FileText } from 'lucide-react'
 import { PlanComposer } from '@/components/inputs'
+import { Button } from '@/components/ui/button'
 import { href } from '@/lib/router'
 import { ago, useRuns } from '@/lib/runs'
 import { cn, shorten } from '@/lib/utils'
@@ -39,6 +40,7 @@ interface Props {
   running: { plan: string; asOf: string | null } | null
   error: string | null
   onRun: (input: string | File, asOf: string | null) => void
+  onCancel: () => void
   initial?: string
 }
 
@@ -69,7 +71,7 @@ function RecentRuns() {
   )
 }
 
-export function NewRun({ running, error, onRun, initial }: Props) {
+export function NewRun({ running, error, onRun, onCancel, initial }: Props) {
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 pt-14 pb-10 sm:px-6 sm:pt-20">
       <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.015em]">{running ? 'Running pre-mortem' : 'What are you planning?'}</h1>
@@ -82,6 +84,11 @@ export function NewRun({ running, error, onRun, initial }: Props) {
         {running ? (
           <div className="space-y-6">
             <Stages />
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" className="h-9" onClick={onCancel}>
+                Cancel
+              </Button>
+            </div>
             <div className="rounded-[10px] border border-border p-4">
               <div className="mb-1.5 text-[12px] font-medium text-muted-foreground">Your plan</div>
               <p className="text-[14px] leading-relaxed text-fg-2">{shorten(running.plan, 700)}</p>

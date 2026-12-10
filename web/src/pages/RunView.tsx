@@ -3,6 +3,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
+import { deleteRun } from '@/components/RunMenu'
 import { Chip, PageHeader, StatusBar, type Section } from '@/components/shell'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -10,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import type { Lesson, Risk } from '@/lib/api'
 import { buildMemo, download } from '@/lib/memo'
 import { go, href } from '@/lib/router'
-import { runs, type Run } from '@/lib/runs'
+import type { Run } from '@/lib/runs'
 import { CENTER_NAMES, SEVERE, cn, yearSpan } from '@/lib/utils'
 
 const ICON: Record<string, typeof Bug> = {
@@ -289,7 +290,7 @@ export function RunView({ run, riskIndex, section, onSearch }: { run: Run | null
             <RefreshCcw className="size-4" /> Edit plan and re-run
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => (runs.remove(run.id), toast('Run deleted'), go('/runs'))}>
+          <DropdownMenuItem variant="destructive" onSelect={() => deleteRun(run, () => go('/runs'))}>
             <Trash2 className="size-4" /> Delete run
           </DropdownMenuItem>
         </DropdownMenuContent>

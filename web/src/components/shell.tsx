@@ -8,7 +8,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useSidebar } from '@/hooks/useSidebar'
 import { useTheme } from '@/hooks/useTheme'
 import type { Query } from '@/lib/api'
-import { href } from '@/lib/router'
+import { go, href } from '@/lib/router'
+import { RunMenu } from '@/components/RunMenu'
 import { ago, useRuns } from '@/lib/runs'
 import { cn, fmtInt } from '@/lib/utils'
 
@@ -93,12 +94,13 @@ function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, 
           <div className="px-2.5 pt-5 pb-1.5 text-[12px] font-medium text-muted-foreground">Recent</div>
           <ul className="flex flex-col gap-0.5">
             {history.slice(0, 5).map((r) => (
-              <li key={r.id}>
-                <a href={href(`/runs/${r.id}`)} onClick={onNavigate} className={cn('press flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-fg-2 hover:bg-accent hover:text-foreground', runId === r.id && 'bg-selected text-foreground')}>
+              <li key={r.id} className={cn('group relative flex h-9 items-center rounded-lg text-fg-2 hover:bg-accent hover:text-foreground has-[[data-state=open]]:bg-accent', runId === r.id && 'bg-selected text-foreground')}>
+                <a href={href(`/runs/${r.id}`)} onClick={onNavigate} className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] group-hover:pr-9 group-has-[[data-state=open]]:pr-9">
                   <FileText className="size-4 shrink-0" strokeWidth={1.6} />
                   <span className="min-w-0 truncate">{r.title}</span>
-                  <span className="ml-auto shrink-0 font-mono text-[12px] text-muted-foreground">{ago(r.createdAt)}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[12px] text-muted-foreground group-hover:invisible group-has-[[data-state=open]]:invisible">{ago(r.createdAt)}</span>
                 </a>
+                <RunMenu run={r} className="absolute right-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100" onDeleted={() => runId === r.id && go('/runs')} />
               </li>
             ))}
           </ul>

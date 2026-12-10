@@ -1,5 +1,5 @@
-import { MessageSquare } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { ArrowDown, MessageSquare } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Composer } from '@/components/inputs'
 import { PageHeader, StatusBar, type Section } from '@/components/shell'
 import { TurnView } from '@/components/thread/TurnView'
@@ -21,19 +21,27 @@ interface Props {
   agent: boolean
   onAsk: (q: string) => void
   onStop: () => void
+  onRetry: (turnId: string) => void
 }
 
 /** Ask (message-parts pattern from chatcn on 21st.dev): question, tool steps with timings, answer with lesson links. */
-export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop }: Props) {
+export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop, onRetry }: Props) {
   const end = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLElement>(null)
+  const [pinned, setPinned] = useState(true)
+  // Follow the answer while it streams, unless the reader scrolled up; then offer a way back.
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' }) // braces: newer browsers return a Promise here, which React would treat as a cleanup
-  }, [turns])
+    if (pinned) end.current?.scrollIntoView({ block: 'end' }) // braces: newer browsers return a Promise here, which React would treat as a cleanup
+  }, [turns, pinned])
+  const onScroll = () => {
+    const el = scroller.current
+    if (el) setPinned(el.scrollHeight - el.scrollTop - el.clientHeight < 80)
+  }
   const queries = turns.flatMap((t) => t.queries)
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <PageHeader section={section} onSearch={onSearch} crumbs={[{ label: 'Ask' }]} />
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main ref={scroller} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[760px] px-4 py-7 sm:px-8">
           {turns.length === 0 && (
             <div>
@@ -61,10 +69,19 @@ export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop }
             </div>
           )}
           {turns.map((t) => (
-            <TurnView key={t.id} turn={t} onCite={(n) => go(`/lessons/${n}`)} />
+            <TurnView key={t.id} turn={t} onCite={(n) => go(`/lessons/${n}`)} onRetry={t.status === 'error' ? () => onRetry(t.id) : undefined} />
           ))}
           <div ref={end} />
         </div>
+        {!pinned && turns.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setPinned(true)}
+            className="press sticky bottom-4 mx-auto flex h-9 w-fit items-center gap-1.5 rounded-full border border-border-strong bg-background px-3 text-[13px] font-medium"
+          >
+            <ArrowDown className="size-4" /> Jump to latest
+          </button>
+        )}
       </main>
       <div className="no-print shrink-0 border-t border-border px-4 py-3 sm:px-8">
         <div className="mx-auto flex max-w-[760px] items-center gap-2">
