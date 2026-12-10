@@ -6,7 +6,7 @@
 
 ## Use case
 
-NASA has written down what went wrong for fifty years: 2,117 lessons in its public Lessons Learned Information System (LLIS), from 20 centres. The lessons are there; the connections are not. In the whole system, only **16** lessons reference another lesson. The same connector failure gets written up at Kennedy, then at Goddard, then at JPL, by people who never saw each other's report.
+NASA has written down what went wrong for fifty years: 2,117 lessons in its public Lessons Learned Information System (LLIS), from 15 centres. The lessons are there; the connections are not. In the whole system, only **16** lessons reference another lesson. The same connector failure gets written up at Kennedy, then at Goddard, then at JPL, by people who never saw each other's report.
 
 The people the system is for say the same. After the Mars Climate Orbiter and Mars Polar Lander losses, the GAO surveyed NASA's program and project managers: 58% said the systems do not let them retrieve the right lessons at the right time ([GAO-02-195](https://www.gao.gov/products/gao-02-195)). A decade later NASA's Inspector General found that project managers "do not routinely use LLIS", and 12 of 28 surveyed did not use it at all, calling it not user friendly and not relevant to their projects ([IG-12-012](https://oig.nasa.gov/docs/IG-12-012.pdf)).
 
@@ -35,7 +35,7 @@ And one time-travel trick: an **as of** date makes the pre-mortem use only lesso
 (:Component)-[:PART_OF]->(:Subsystem)
 ```
 
-2,117 lessons (1972–2025) · 20 centres · 2,485 components · 26 failure modes · 22 subsystems · 414 missions · 28,384 edges.
+2,117 lessons (1972–2025) · 15 centres · 2,485 components · 26 failure modes · 22 subsystems · 414 missions · 28,229 relationships.
 
 Gemini read each lesson once and tagged it from **fixed vocabularies** (subsystem, failure mode, cause, phase, consequence). Fixed lists are what make the graph work: a 1992 Kennedy lesson and a 2014 JPL lesson only meet if they point at the same `FailureMode` node. Free-text components are normalised (plurals, aliases) and linked into a `KIND_OF` hierarchy, so a plan that says "valve" reaches lessons about check valves and relief valves.
 
@@ -63,7 +63,16 @@ Relate features used:
 
 ## Eval: would Hindsight have warned them?
 
-*(filled in from `eval/RESULTS.md` after the held-out run)*
+We replayed real mishaps. For each of 40 held-out NASA mishaps from 2003 on, Gemini wrote the plan a team might have had *before* the event (drafts that gave the problem away were dropped), and every system could use only lessons dated before the mishap. A further 20 cases were used for tuning and are not counted here. Full method and every judgment: [`eval/RESULTS.md`](eval/RESULTS.md), [`eval/results_test.jsonl`](eval/results_test.jsonl); rerun with `python -m eval.run_eval --split test`.
+
+| System (held-out, n = 40) | Right failure mode in top 3 | in top 5 | An earlier lesson would have warned (top 5) |
+|---|---|---|---|
+| **Hindsight** (graph + vector) | 82% | 90% | 12% |
+| Vector search only | 90% | 100% | 18% |
+| Gemini alone, no retrieval | 98% | 98% | n/a |
+| Base rate (most common modes) | 58% | 72% | n/a |
+
+**What this says, plainly.** On the tuning set Hindsight led (80% top-3 against 70% for vector search), but on the held-out set it does not: naming the likely failure mode is something a language model does well from the plan text alone, and plain vector search finds slightly more of the lessons that would have warned. Few systems surface the one lesson that would have prevented a specific mishap (12–18%), which is itself the finding NASA's auditors reported. What the graph adds is what the other systems cannot produce at all: *which centres* already learned it, whether those lessons were ever linked (silos), whether a fix was ever shown to work (Came back), and a cited, inspectable path from the plan to each lesson. We report the held-out numbers as measured and did not tune on them.
 
 ## What you can do in the app
 

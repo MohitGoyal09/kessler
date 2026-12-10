@@ -15,3 +15,4 @@ data/raw/*.json
 !data/extracted.jsonl
 data/extract.log
 web/node_modules/
+docs/demo/
