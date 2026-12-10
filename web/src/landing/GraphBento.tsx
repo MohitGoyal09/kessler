@@ -11,7 +11,7 @@ import { CENTER_NAMES, cn } from '@/lib/utils'
 type LessonRow = [string, number, string, 0 | 1]
 
 /** Tile frame for the ruled grid: picture first, copy below in page type (run-in: bold lead, grey continuation). */
-function Tile({ className, lead, rest, children, picture = 'mt-0' }: { className?: string; lead: string; rest: string; children: ReactNode; picture?: string }) {
+export function Tile({ className, lead, rest, children, picture = 'mt-0' }: { className?: string; lead: string; rest: string; children: ReactNode; picture?: string }) {
   return (
     <div className={cn('relative flex min-w-0 flex-col justify-between overflow-hidden bg-[#0b0d10]', className)}>
       <div className={cn('relative min-h-0 flex-1', picture)}>{children}</div>

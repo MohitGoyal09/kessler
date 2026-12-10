@@ -1,13 +1,15 @@
-import { ArrowRight, ArrowUpRight, Copy, Unlink } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, Unlink } from "lucide-react";
+import { NumberTicker } from "@/components/magicui/number-ticker";
 import { MotionConfig, motion, useScroll, useTransform } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Chip } from "@/components/shell";
 import type { Graph, StageEvent } from "@/lib/api";
-import { cn, yearSpan } from "@/lib/utils";
-import { RunLive } from "@/pages/RunLive";
+import { yearSpan } from "@/lib/utils";
 import { SiloMap } from "@/pages/Silos";
 import { AskStage } from "./AskStage";
 import { Cascade } from "./Cascade";
+import { EvalSection } from "./EvalSection";
+import { HowItWorks } from "./HowItWorks";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { Reveal } from "./Reveal";
@@ -22,44 +24,6 @@ const SILO = data.silo;
 const RUN = data.run as { plan: string; events: StageEvent[] };
 const REPO = "https://github.com/MohitGoyal09/kessler";
 
-/** Replays a real recorded stream of the lunar-rover pre-mortem, stage by stage, on a loop. */
-function RunReplay() {
-  const [n, setN] = useState(0);
-  const [cycle, setCycle] = useState(0);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduce) return setN(RUN.events.length);
-    let timers: number[] = [];
-    const io = new IntersectionObserver(([e]) => {
-      timers.forEach(clearTimeout);
-      timers = [];
-      if (!e.isIntersecting) return;
-      setN(0);
-      const at = [700, 1900, 2900, 4100, 5600];
-      at.forEach((ms, i) =>
-        timers.push(window.setTimeout(() => setN(i + 1), ms)),
-      );
-      timers.push(window.setTimeout(() => setCycle((c) => c + 1), 12500));
-    });
-    if (box.current) io.observe(box.current);
-    return () => (timers.forEach(clearTimeout), io.disconnect());
-  }, [cycle]);
-  return (
-    <div ref={box} data-theme="dark" className="text-foreground">
-      <RunLive
-        bare
-        key={cycle}
-        plan={RUN.plan}
-        asOf={null}
-        events={RUN.events.slice(0, n)}
-        done={n >= RUN.events.length}
-      />
-    </div>
-  );
-}
 
 function CopyLine({ text }: { text: string }) {
   const [ok, setOk] = useState(false);
@@ -83,12 +47,6 @@ function CopyLine({ text }: { text: string }) {
   );
 }
 
-const EVAL = [
-  { name: "Gemini alone (no retrieval)", top3: 98, warned: null },
-  { name: "Vector search only", top3: 90, warned: 18 },
-  { name: "Kessler (graph + vector)", top3: 82, warned: 12, ours: true },
-  { name: "Base rate", top3: 58, warned: null },
-];
 
 /** The hook: the cascade falls behind at half speed while the headline lifts away (parallax on window scroll). */
 function Hero() {
@@ -146,24 +104,6 @@ function Hero() {
   );
 }
 
-const STEPS = [
-  [
-    "Read",
-    "Gemini reads the plan and names its components, subsystems, phases and missions.",
-  ],
-  [
-    "Match",
-    'Relate finds them as graph nodes, one KIND_OF hop wide, so "valve" also reaches check valves.',
-  ],
-  [
-    "Search",
-    "Graph paths and a vector index pull every lesson that shares them, across all fifteen centres.",
-  ],
-  [
-    "Rank",
-    "Lessons roll up into failure modes, flagged when they are silos or when a fix never held.",
-  ],
-] as const;
 
 export function Landing() {
   const graph = data.graph as Graph;
@@ -219,41 +159,7 @@ export function Landing() {
         </section>
 
         {/* 3 · Show: the live run */}
-        <section id="how" aria-labelledby="run-h" className="bg-[#050608]">
-          <div className="mx-auto grid max-w-[1320px] gap-12 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:items-center">
-            <div>
-              <Reveal>
-                <h2
-                  id="run-h"
-                  className="text-[clamp(2.2rem,1.4rem+3vw,4rem)] leading-[1] font-semibold tracking-[-0.04em]"
-                >
-                  Paste a plan.{" "}
-                  <span className="text-white/45">Watch the graph answer.</span>
-                </h2>
-              </Reveal>
-              <ol className="mt-10 grid gap-x-8 gap-y-7 sm:grid-cols-2">
-                {STEPS.map(([t, d], i) => (
-                  <Reveal key={t} delay={i * 0.08} y={18}>
-                    <li className="list-none">
-                      <div className="flex items-center gap-3">
-                        <span className="grid size-7 place-items-center rounded-full border border-white/20 text-[12px] font-medium tabular-nums">
-                          {i + 1}
-                        </span>
-                        <span className="text-[17px] font-semibold tracking-[-0.01em]">
-                          {t}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-[15px] leading-[1.55] text-white/60">
-                        {d}
-                      </p>
-                    </li>
-                  </Reveal>
-                ))}
-              </ol>
-            </div>
-            <RunReplay />
-          </div>
-        </section>
+        <HowItWorks run={RUN} />
 
         {/* 4 · Show: silos */}
         <section
@@ -369,16 +275,18 @@ export function Landing() {
                     One file. <span className="text-black/40">No server.</span>
                   </h2>
                 </Reveal>
-                <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.55] text-black/65">
+                <p className="mt-6 max-w-[40ch] text-[17px] leading-[1.55] text-black/65">
                   The whole graph is{" "}
-                  <span className="font-mono text-[15px] text-black">
-                    data/lessons.rl
-                  </span>
-                  , an embedded Relate store committed to the repo and opened
-                  read-only. It runs offline next to export-controlled plans;
-                  with no API key, nothing leaves the machine. Every screen
-                  shows the exact Cypher it ran.
+                  <span className="font-mono text-[15px] text-black">data/lessons.rl</span>,
+                  committed to the repo.
                 </p>
+                <ul className="mt-8 flex flex-wrap gap-2">
+                  {["Read-only", "Runs offline", "Cypher on every screen"].map((b) => (
+                    <li key={b} className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-white px-3.5 py-1.5 text-[14px] font-medium">
+                      <Check className="size-3.5 text-[#0a6f86]" strokeWidth={2.5} /> {b}
+                    </li>
+                  ))}
+                </ul>
               </div>
               <div className="grid min-w-0 grid-cols-2 border-t border-l border-black/15 sm:grid-cols-3 [&>*]:min-w-0">
                 {[
@@ -394,89 +302,26 @@ export function Landing() {
                     className="border-r border-b border-black/15 p-5 sm:p-6"
                   >
                     <div className="text-[clamp(1.8rem,1.2rem+1.6vw,2.6rem)] font-semibold tracking-[-0.03em] tabular-nums">
-                      {v}
+                      <NumberTicker value={Number(v.replace(",", ""))} className="font-sans tracking-[-0.03em] text-[#0a0a0a]" />
                     </div>
                     <div className="mt-1 text-[13.5px] text-black/55">{l}</div>
                   </div>
                 ))}
-                <pre className="col-span-2 overflow-x-auto border-r border-b border-black/15 bg-white p-5 font-mono text-[12.5px] leading-[1.6] text-black/80 sm:col-span-3 sm:p-6">{`MATCH (l:Lesson)-[:INVOLVES]->(:Component)-[:KIND_OF*0..1]->(c:Component)
+                <figure className="col-span-2 border-r border-b border-black/15 bg-white sm:col-span-3"><figcaption className="border-b border-black/10 px-5 py-2.5 font-mono text-[12px] text-black/45 sm:px-6">silos.cypher</figcaption><pre className="overflow-x-auto p-5 font-mono text-[12.5px] leading-[1.6] text-black/80 sm:col-span-3 sm:p-6">{`MATCH (l:Lesson)-[:INVOLVES]->(:Component)-[:KIND_OF*0..1]->(c:Component)
 MATCH (l)-[:FAILED_BY]->(f:FailureMode)
 WITH c, f, collect(DISTINCT l.center) AS centers, collect(l.number) AS ns
 WHERE size(centers) >= 3
 OPTIONAL MATCH (a:Lesson)-[x:REFERENCES]->(b:Lesson)
   WHERE a.number IN ns AND b.number IN ns
 WITH c, f, centers, count(x) AS links WHERE links = 0
-RETURN c.name, f.name, centers          // 637 silos`}</pre>
+RETURN c.name, f.name, centers          // 637 silos`}</pre></figure>
               </div>
             </div>
           </div>
         </section>
 
         {/* 6 · Prove: the honest eval */}
-        <section id="eval" aria-labelledby="eval-h" className="bg-[#050608]">
-          <div className="mx-auto grid max-w-[1320px] gap-12 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div>
-              <Reveal>
-                <h2
-                  id="eval-h"
-                  className="text-[clamp(2rem,1.3rem+2.6vw,3.4rem)] leading-[1.02] font-semibold tracking-[-0.04em]"
-                >
-                  Would it have warned them?
-                </h2>
-              </Reveal>
-              <p className="mt-6 text-[16px] leading-[1.6] text-white/65">
-                40 held-out real mishaps since 2003. Each system saw a plan
-                written as if before the event, and only lessons dated before
-                it. A language model names the failure mode best from the text
-                alone; what the graph adds is who already learned it, whether
-                anyone linked it, and whether the fix held. We report the
-                numbers as measured.
-              </p>
-              <a
-                href={`${REPO}/blob/main/eval/RESULTS.md`}
-                className="mt-6 inline-flex items-center gap-1 text-[14px] font-medium text-[#4cc9e4] hover:underline"
-              >
-                Method and every judgment <ArrowUpRight className="size-3.5" />
-              </a>
-            </div>
-            <div className="space-y-5 self-end">
-              <div className="grid grid-cols-[1fr_auto] text-[12px] text-white/45">
-                <span>Right failure mode in the top 3</span>
-                <span>Earlier lesson would have warned</span>
-              </div>
-              {EVAL.map((e) => (
-                <div key={e.name}>
-                  <div className="flex items-baseline justify-between gap-4 text-[15px]">
-                    <span
-                      className={cn(
-                        e.ours ? "font-semibold text-white" : "text-white/70",
-                      )}
-                    >
-                      {e.name}
-                    </span>
-                    <span className="font-mono text-[13px] text-white/55 tabular-nums">
-                      {e.warned === null ? "n/a" : `${e.warned}%`}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-center gap-3">
-                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className={cn(
-                          "bar-in h-full rounded-full",
-                          e.ours ? "bg-[#4cc9e4]" : "bg-white/45",
-                        )}
-                        style={{ width: `${e.top3}%` }}
-                      />
-                    </div>
-                    <span className="w-12 text-right font-mono text-[14px] tabular-nums">
-                      {e.top3}%
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <EvalSection repo={REPO} lessons={LESSONS} risks={(RUN.events.find((e) => (e as { stage?: string }).stage === "risks") as unknown as { risks: Parameters<typeof EvalSection>[0]["risks"] }).risks} />
 
         {/* Run it locally: the conversion, since the product runs next to your plans, not on our server */}
         <section id="run" aria-labelledby="runlocal-h" className="bg-[#050608]">

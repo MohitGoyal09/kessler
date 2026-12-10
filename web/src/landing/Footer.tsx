@@ -83,9 +83,12 @@ export function Footer({ repo }: { repo: string }) {
             ))}
           </div>
         </div>
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 pb-8 text-[12.5px] text-white/40">
-          <span>NASA LLIS is a US Government work. Kessler is not affiliated with or endorsed by NASA.</span>
-          <span>Built for the Relate by Neo4j hackathon, 2026</span>
+        <div className="mt-16 flex flex-col gap-5 border-t border-white/10 py-7 text-[13px] text-white/45 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <span>© 2026 Kessler</span>
+            <a href={`${repo}/blob/main/LICENSE`} target="_blank" rel="noreferrer" className="transition-colors hover:text-white">MIT licence</a>
+            <span>Lessons: NASA LLIS, a US Government work. Not affiliated with NASA.</span>
+          </div>
         </div>
       </div>
       <motion.div aria-hidden style={{ y: wordY }} className="pointer-events-none -mb-[3vw] flex justify-center leading-[0.75] font-semibold tracking-[-0.06em] text-white/[0.06] select-none">
