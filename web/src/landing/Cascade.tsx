@@ -77,8 +77,6 @@ export function Cascade({ lessons, className }: { lessons: LessonRow[]; classNam
     const strike = (p: Particle, depth: number) => {
       p.flash = 1
       const { x, y } = pos(p)
-      labels.push({ text: `LLIS-${p.n} · ${p.c} · ${p.y}`, x, y, life: 1 })
-      if (labels.length > 6) labels = labels.slice(-6)
       if (depth >= 3) return
       const near = ps
         .filter((q) => q !== p && q.flash < 0.2)
