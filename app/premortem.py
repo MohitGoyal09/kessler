@@ -144,10 +144,12 @@ def premortem(plan: str, as_of: str | None = None, top_risks: int = 6) -> dict:
                                             OPTIONAL MATCH (l)-[:FAILED_BY]->(f:FailureMode)
                                             RETURN {LESSON}, collect(f.name) AS failures""", {"ns": best})}
     risks = _roll_up(best, scored, info, cand)[:top_risks]
-    _flag_silos_and_recurrences(risks, plan_comps, as_of)
+    _flag_silos_and_recurrences(risks, plan_comps, as_of, {n: c["comp"] for n, c in cand.items()})
     return {"profile": {**prof, "components_in_graph": comps, "subsystems": subs, "phases": phases,
                         "missions": missions},
             "as_of": as_of, "retrieval": "graph + vector" if vec else "graph only (no embedding)",
+            "n_matched": len(scored),
+            "n_centers": len({info[n]["center"] for n in best if n in info}),
             "risks": risks,
             "lessons": [{**info[n], "score": round(scored[n], 3), "why": _why(cand[n])} for n in best[:15] if n in info],
             "graph": _graph(plan_comps, risks, info, cand)}
@@ -168,17 +170,22 @@ def _roll_up(best: list[str], scored: dict, info: dict, cand: dict) -> list[dict
     risks = []
     for mode, ns in by_mode.items():
         ns = sorted(ns, key=lambda n: scored[n] + W_SEVERE * (info[n]["consequence"] in SEVERE), reverse=True)
-        strength = sum(scored[n] for n in ns[:5])
         risks.append({
-            "failure_mode": mode, "score": round(strength, 3), "n_lessons": len(ns),
+            "failure_mode": mode, "score": round(sum(scored[n] for n in ns[:5]), 3), "n_lessons": len(ns),
             "centers": sorted({info[n]["center"] for n in ns}),
             "years": [min(info[n]["year"] for n in ns), max(info[n]["year"] for n in ns)],
             "severe": sum(info[n]["consequence"] in SEVERE for n in ns),
-            "lessons": [{**{k: info[n][k] for k in ("number", "title", "center", "year", "consequence", "risk",
-                                                      "check", "url", "recurrence_control")},
-                         "score": round(scored[n], 3), "why": _why(cand[n])} for n in ns[:4]],
+            "_all": ns,
         })
-    return sorted(risks, key=lambda r: r["score"], reverse=True)
+    risks.sort(key=lambda r: r["score"], reverse=True)
+    shown: set[str] = set()
+    for r in risks:  # strongest risk first; a lesson is shown under one risk only, so the list never repeats itself
+        picked = [n for n in r["_all"] if n not in shown][:4] or r["_all"][:1]
+        shown.update(picked)
+        r["lessons"] = [{**{k: info[n][k] for k in ("number", "title", "center", "year", "consequence", "risk",
+                                                      "check", "url", "recurrence_control")},
+                         "score": round(scored[n], 3), "why": _why(cand[n])} for n in picked]
+    return risks
 
 
 def _why(c: dict) -> list[str]:
@@ -197,7 +204,7 @@ def _why(c: dict) -> list[str]:
     return out
 
 
-def _flag_silos_and_recurrences(risks: list[dict], plan_comps: list[str], as_of: str | None) -> None:
+def _flag_silos_and_recurrences(risks: list[dict], plan_comps: list[str], as_of: str | None, cand_comps: dict) -> None:
     """Per risk, the graph-only warnings, tied to a component in the plan:
     silo: lessons on (that component, this failure mode) come from 3+ centres and none references another;
     unverified: an earlier lesson with no documented recurrence control, then a later mishap, same pair."""
@@ -210,7 +217,7 @@ def _flag_silos_and_recurrences(risks: list[dict], plan_comps: list[str], as_of:
                   WHERE size(centers) >= 3
                   OPTIONAL MATCH (a:Lesson)-[x:REFERENCES]->(b:Lesson) WHERE a.number IN ns AND b.number IN ns
                   WITH c, f, centers, ns, first, last, count(x) AS links WHERE links = 0
-                  RETURN f.name AS mode, c.name AS component, centers, size(ns) AS lessons, first, last
+                  RETURN f.name AS mode, c.name AS component, centers, size(ns) AS lessons, first, last, ns
                   ORDER BY size(centers) DESC""", {"comps": plan_comps, "modes": modes, "asof": as_of})
     recur = ro("""MATCH (a:Lesson)-[:INVOLVES]->(:Component)-[:KIND_OF*0..1]->(c:Component)<-[:KIND_OF*0..1]-(:Component)<-[:INVOLVES]-(b:Lesson)
                   WHERE c.name IN $comps AND a.year < b.year AND NOT a.recurrence_control
@@ -220,10 +227,19 @@ def _flag_silos_and_recurrences(risks: list[dict], plan_comps: list[str], as_of:
                          a.year AS earlier_year, b.number AS later, b.center AS later_center, b.year AS later_year,
                          b.title AS later_title
                   ORDER BY b.year - a.year DESC""", {"comps": plan_comps, "modes": modes, "asof": as_of})
+    used_checks: set[str] = set()
     for r in risks:
-        r["silo"] = next(({k: v for k, v in x.items() if k != "mode"} for x in silos if x["mode"] == r["failure_mode"]), None)
-        r["recurrence"] = next(({k: v for k, v in x.items() if k != "mode"} for x in recur if x["mode"] == r["failure_mode"]), None)
-        r["checklist"] = list(dict.fromkeys(l["check"] for l in r["lessons"] if l.get("check")))[:3]
+        r.pop("_all")
+        top = {l["number"]: l["center"] for l in r["lessons"]}
+        # Flags must be earned by the lessons this risk actually shows, or every risk gets them and they mean nothing.
+        r["silo"] = next(({k: v for k, v in x.items() if k not in ("mode", "ns")} for x in silos
+                          if x["mode"] == r["failure_mode"] and len(x["centers"]) >= 4
+                          and len({top[n] for n in top if n in set(x["ns"])}) >= 2), None)
+        r["recurrence"] = next(({k: v for k, v in x.items() if k != "mode"} for x in recur
+                                if x["mode"] == r["failure_mode"] and (x["earlier"] in top or x["later"] in top)), None)
+        checks = [l["check"] for l in r["lessons"] if l.get("check") and l["check"] not in used_checks]
+        r["checklist"] = list(dict.fromkeys(checks))[:3]
+        used_checks.update(r["checklist"])
 
 
 def _graph(plan_comps: list[str], risks: list[dict], info: dict, cand: dict) -> dict:

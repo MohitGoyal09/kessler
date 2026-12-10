@@ -1,0 +1,117 @@
+# Hindsight
+
+**Run your pre-mortem against fifty years of NASA mistakes.** Paste a mission plan, design review or test procedure. Hindsight walks a graph of NASA's 2,117 public lessons learned, stored in one embedded [Relate](https://relatedb.ai) file, and tells you what already went wrong with the same hardware, where it was learned, and whether the fix ever held.
+
+## Use case
+
+NASA has written down what went wrong for fifty years: 2,117 lessons in its public Lessons Learned Information System (LLIS), from 20 centres. The lessons are there; the connections are not. In the whole system, only **16** lessons reference another lesson. The same connector failure gets written up at Kennedy, then at Goddard, then at JPL, by people who never saw each other's report.
+
+The people the system is for say the same. After the Mars Climate Orbiter and Mars Polar Lander losses, the GAO surveyed NASA's program and project managers: 58% said the systems do not let them retrieve the right lessons at the right time ([GAO-02-195](https://www.gao.gov/products/gao-02-195)). A decade later NASA's Inspector General found that project managers "do not routinely use LLIS", and 12 of 28 surveyed did not use it at all, calling it not user friendly and not relevant to their projects ([IG-12-012](https://oig.nasa.gov/docs/IG-12-012.pdf)).
+
+Hindsight is for the engineer preparing a design review, a test, or a launch-site operation, and for the safety reviewer who signs it off. It answers three questions that a document search cannot:
+
+- **What will go wrong with this plan?** The pre-mortem reads the plan, finds every lesson that shares its hardware, subsystem, phase or programme, and rolls them up into the failure modes the plan is most exposed to. Each one shows the lessons behind it, *why* each applies (the shared component, subsystem or phase), and a checklist from their recommendations.
+- **Was this learned in a silo?** The same component failing the same way, written up at 3+ centres, with no lesson referencing another. The graph holds **637** such silos.
+- **Did the fix hold?** LLIS records whether there is evidence a lesson's fix worked. Hindsight finds lessons with none, followed years later by a mishap with the same component and failure mode.
+
+And one time-travel trick: an **as of** date makes the pre-mortem use only lessons written before that date. Run the Mars Climate Orbiter navigation plan as of December 1998 and see what the record already said.
+
+## How it uses Relate
+
+- **Mode: single file (embedded).** The whole graph is one store, [`data/lessons.rl`](data/lessons.rl) (~76 MB), committed to this repo and opened read-only by the app.
+- **Why this mode:** lessons learned are reference data that engineers need *where they work*: often on internal or air-gapped networks, and next to plans that are export-controlled or proprietary. One file means no server to run, nothing to configure, and a plan that never leaves the machine (with no Gemini key set, nothing does). A team can drop its own internal lessons into the same file. A directory store adds nothing for read-only data, and an in-memory store would rebuild the graph on every start.
+- **What the graph models:**
+
+```
+(:Lesson {number, title, center, date, year, event_type, consequence, risk, check,
+          recurrence_control, repeat_of_earlier, emb: 768-d vector})
+(:Lesson)-[:FROM]->(:Center)            (:Lesson)-[:INVOLVES]->(:Component)       4,969
+(:Lesson)-[:FAILED_BY]->(:FailureMode)  (:Lesson)-[:AFFECTS]->(:Subsystem)
+(:Lesson)-[:DURING]->(:Phase)           (:Lesson)-[:CAUSED_BY]->(:Cause)
+(:Lesson)-[:ABOUT]->(:Mission)          (:Lesson)-[:REFERENCES]->(:Lesson)          16
+(:Component)-[:KIND_OF]->(:Component)   e.g. 'check valve' KIND_OF 'valve'           1,015
+(:Component)-[:PART_OF]->(:Subsystem)
+```
+
+2,117 lessons (1972–2025) · 20 centres · 2,485 components · 26 failure modes · 22 subsystems · 414 missions · 28,384 edges.
+
+Gemini read each lesson once and tagged it from **fixed vocabularies** (subsystem, failure mode, cause, phase, consequence). Fixed lists are what make the graph work: a 1992 Kennedy lesson and a 2014 JPL lesson only meet if they point at the same `FailureMode` node. Free-text components are normalised (plurals, aliases) and linked into a `KIND_OF` hierarchy, so a plan that says "valve" reaches lessons about check valves and relief valves.
+
+Relate features used:
+- **Hybrid retrieval in one store:** a `VECTOR INDEX` on the lesson embeddings and `FULLTEXT INDEX`es, queried with the `SEARCH` clause, then joined with graph matches in the same database.
+  ```cypher
+  MATCH (l:Lesson) SEARCH l IN (VECTOR INDEX lesson_vec FOR $v LIMIT 300) SCORE AS s
+  WHERE ($asof IS NULL OR l.date < $asof) RETURN l.number, s
+  ```
+- **Multi-hop Cypher for the answers a search cannot give**, e.g. silos:
+  ```cypher
+  MATCH (l:Lesson)-[:INVOLVES]->(:Component)-[:KIND_OF*0..1]->(c:Component)
+  MATCH (l)-[:FAILED_BY]->(f:FailureMode)
+  WITH c, f, collect(DISTINCT l.center) AS centers, collect(DISTINCT l.number) AS lessons
+  WHERE size(centers) >= 3
+  OPTIONAL MATCH (a:Lesson)-[x:REFERENCES]->(b:Lesson) WHERE a.number IN lessons AND b.number IN lessons
+  WITH c, f, centers, lessons, count(x) AS links WHERE links = 0
+  RETURN c.name, f.name, centers, size(lessons)
+  ```
+- **`shortestPath`** over meaningful edges only, to explain how two missions or lessons are connected.
+- **Read-only connections with a statement timeout**, one owner thread per connection (Relate connections are thread-affine). The agent's free-form Cypher tool is checked by Relate's own `classify()` and must be a pure read.
+- **Every answer shows its Cypher.** The UI's Cypher tab lists the exact statements and parameters behind each pre-mortem, silo list or agent step, to rerun against the `.rl` file.
+- **MCP server** with the same 9 read-only tools, for any MCP client.
+
+## Eval: would Hindsight have warned them?
+
+*(filled in from `eval/RESULTS.md` after the held-out run)*
+
+## Setup and run
+
+Prerequisites: Python 3.12+. A free [Gemini API key](https://aistudio.google.com/apikey) is optional: the silo and recurrence views, the graph API and MCP work without one, and the pre-mortem falls back to matching component names. The key adds plan profiling, vector search and the chat agent (model `gemini-3.8-flash`, set in `.env`).
+
+```bash
+git clone <this repo> && cd hindsight-relate
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env            # optional: put your GEMINI_API_KEY in .env
+uvicorn app.server:app --port 8000
+```
+
+Open http://localhost:8000. The web UI is prebuilt into `app/static`, so no Node.js is needed. Try a sample plan on the home screen, then the Silos and Came back views in the left rail.
+
+Without the UI:
+
+```bash
+curl -X POST localhost:8000/api/premortem -H 'content-type: application/json' \
+     -d '{"plan":"Lithium-ion battery modules from a new supplier, flight connectors mated at the launch site, then thermal vacuum testing."}'
+curl "localhost:8000/api/silos?component=connector"
+```
+
+Or query the store directly:
+
+```python
+import relate
+db = relate.connect("data/lessons.rl", read_only=True)
+db.execute("MATCH (l:Lesson)-[:ABOUT]->(:Mission {name:'Mars Climate Orbiter'}) RETURN l.number, l.title").fetchall()
+```
+
+**MCP:** `claude mcp add --transport http hindsight http://localhost:8000/mcp/` exposes `premortem`, `find_silos`, `find_recurrences` and six more read-only tools. **Tests:** `pip install -r requirements-dev.txt && pytest -q`.
+
+To change the UI: `cd web && npm install && npm run dev` (proxies the API on port 8766), then `npm run build` to rebuild `app/static`. Stack: React, Tailwind, Radix, Motion, React Flow.
+
+The server is built to run locally: it answers only for `localhost` and refuses cross-site writes. There is no login or rate limit, so add both before exposing it on a network.
+
+## Rebuild the data
+
+Everything is reproducible from the committed snapshot:
+
+```bash
+python -m pipeline.extract       # Gemini tags each lesson -> data/extracted.jsonl (committed)
+python -m pipeline.embed         # Gemini embeddings -> data/embeddings.json.gz (committed)
+python -m pipeline.build_graph --reset   # -> data/lessons.rl
+```
+
+`data/raw/llis_lessons.json.gz` is the LLIS snapshot (December 2026), fetched from the public search endpoint behind llis.nasa.gov.
+
+## Credits and disclosures
+
+- Data: NASA Lessons Learned Information System, llis.nasa.gov, a work of the US Government. Hindsight is not affiliated with or endorsed by NASA, and is a research aid for reviews, not a safety certification.
+- The server scaffolding (query lanes, Cypher capture, agent loop, UI shell) is reused from our other entry, GoodLaw, built during this hackathon, which itself builds on [Precedent Graph](https://github.com/AnonyPotamus/precedent-graph) (MIT); both copyright notices are in `LICENSE`.
+- AI use: Gemini tags and embeds the lessons, profiles plans and runs the agent. The code was written with Claude Code.

@@ -101,12 +101,14 @@ RECORD
 
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
+QUOT_RE = re.compile(r"quot([A-Za-z][^\s]*?)quot")
 
 
 def clean(s) -> str:
     if not s or str(s).strip() in ("None", "N/A"):
         return ""
     text = html.unescape(TAG_RE.sub(" ", str(s))).replace("\u00bf", "'")  # LLIS stores curly quotes as '¿'
+    text = QUOT_RE.sub(r'"\1"', text)  # some records lost the '&' of '&quot;': 'quotPoppingquot'
     return WS_RE.sub(" ", text).strip()
 
 

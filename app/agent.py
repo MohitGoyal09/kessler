@@ -9,6 +9,7 @@ Events yielded by `run()`:
 """
 import json
 import os
+import time
 
 from google import genai
 from google.genai import errors, types
@@ -140,6 +141,7 @@ def run(messages):
                 args = dict(fc.args or {})
                 yield {"type": "tool_call", "id": cid, "name": fc.name, "input": args}
                 fn = TOOLS.get(fc.name)
+                started = time.perf_counter()
                 try:
                     out = with_queries(fn, **args) if fn else {"error": f"unknown tool {fc.name}"}
                 except Exception as e:  # surface tool errors to the model
@@ -148,7 +150,7 @@ def run(messages):
                 queries = out.pop("queries", None) if isinstance(out, dict) else None  # for the UI, not the model
                 _merge(evidence, g)
                 res_ev = {"type": "tool_result", "id": cid, "name": fc.name, "summary": _summary(fc.name, out), "graph": g,
-                          "queries": queries}
+                          "queries": queries, "ms": round((time.perf_counter() - started) * 1000)}
                 if fc.name == "premortem" and isinstance(out, dict) and "risks" in out:
                     res_ev["premortem"] = {**out, "graph": g}
                 yield res_ev

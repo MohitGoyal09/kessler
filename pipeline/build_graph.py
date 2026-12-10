@@ -100,8 +100,11 @@ def write(conn, raw: list[dict], tags: dict[str, dict], emb: dict[str, list[floa
     rows = lesson_rows(raw, tags, emb)
     for i in range(0, len(rows), 200):
         q("UNWIND $rows AS r CREATE (l:Lesson) SET l = r", {"rows": rows[i:i + 200]})
-    centers = {(_org(d)) for d in raw}
-    q("UNWIND $rows AS r CREATE (:Center {abr: r[0], name: r[1]})", {"rows": [list(c) for c in centers]})
+    centers: dict[str, str] = {}
+    for d in raw:  # one node per centre code; LLIS spells some centres several ways (NESC has six names)
+        abr, name = _org(d)
+        centers.setdefault(abr, name)
+    q("UNWIND $rows AS r CREATE (:Center {abr: r[0], name: r[1]})", {"rows": [list(c) for c in centers.items()]})
     e = edges(raw, tags)
     for rel, pairs in e.items():
         label, key = TARGET[rel]
