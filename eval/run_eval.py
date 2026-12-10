@@ -13,7 +13,8 @@ For each test mishap (an 'Actual mishap or anomaly' lesson, 2003 or later):
        warned@5        : an LLM judge, shown the actual mishap and a retrieved earlier lesson, says reading that
                          lesson would have warned the team (hindsight and vector only: they retrieve lessons)
 
-    python -m eval.run_eval --n 40          # writes eval/cases.jsonl, eval/results.jsonl, eval/RESULTS.md
+    python -m eval.run_eval --split dev     # 20 cases used while tuning the pre-mortem
+    python -m eval.run_eval --split test    # 40 held-out cases, run once at the end; writes eval/RESULTS.md
 """
 from __future__ import annotations
 
@@ -33,7 +34,7 @@ from app.relate_db import ro
 from pipeline.extract import FAILURE_MODES
 
 HERE = Path(__file__).resolve().parent
-CASES, RESULTS, REPORT = HERE / "cases.jsonl", HERE / "results.jsonl", HERE / "RESULTS.md"
+CASES, REPORT = HERE / "cases.jsonl", HERE / "RESULTS.md"
 SEED = 7
 
 PLAN_PROMPT = """Below is a NASA lessons-learned record about something that went wrong.
@@ -101,7 +102,7 @@ def pick_cases(n: int) -> list[str]:
                  RETURN l.number AS n ORDER BY n""")
     pool = [r["n"] for r in rows]
     random.Random(SEED).shuffle(pool)
-    return pool[: int(n * 1.6)]  # extra, since some plans are dropped for leaking
+    return pool[:n]
 
 
 def make_case(n: str) -> dict | None:
@@ -177,7 +178,7 @@ def evaluate(case: dict) -> dict:
 
 def summarise(results: list[dict], n_cases: int, n_leaky: int) -> str:
     lines = ["# Eval: would Hindsight have warned them?", "",
-             f"{len(results)} real NASA mishaps (2003 or later). Each system sees only a pre-event plan (written by "
+             f"{len(results)} held-out real NASA mishaps (2003 or later; 20 other cases were used for tuning). Each system sees only a pre-event plan (written by "
              f"Gemini from the lesson, {n_leaky} of {n_cases} drafts dropped by the leak check) and only lessons "
              "dated before the mishap.", "",
              "| System | Right failure mode in top 3 | in top 5 | An earlier lesson would have warned (top 5) |",
@@ -193,29 +194,36 @@ def summarise(results: list[dict], n_cases: int, n_leaky: int) -> str:
               "but some signal about the hardware and activity remains by design: that is what a real plan contains.",
               "- Gold failure modes are the Gemini tags of the mishap lesson itself (the same tagger that built the graph). "
               "The systems never see the mishap lesson: it is dated on or after as_of.",
-              "- warned@5 uses an LLM judge (Gemini). Every judgment is in `eval/results.jsonl` for inspection.",
+              "- warned@5 uses an LLM judge (Gemini). Every judgment is in `eval/results_test.jsonl` for inspection.",
               "- One run at temperature 0, no confidence intervals."]
     return "\n".join(lines) + "\n"
 
 
+N_DEV, N_TEST, N_DRAFT = 20, 40, 90
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=40)
+    ap.add_argument("--split", choices=["dev", "test"], default="dev")
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     if CASES.exists():
         cases = [json.loads(l) for l in CASES.open()]
     else:
         with cf.ThreadPoolExecutor(a.workers) as pool:
-            cases = [c for c in pool.map(make_case, pick_cases(a.n)) if c]
+            cases = list(pool.map(make_case, pick_cases(N_DRAFT)))
         CASES.write_text("".join(json.dumps(c) + "\n" for c in cases))
-    clean = [c for c in cases if not c["leak"]][: a.n]
-    print(f"{len(cases)} drafted, {len(clean)} clean cases", flush=True)
+    clean = [c for c in cases if not c["leak"]]
+    split = clean[:N_DEV] if a.split == "dev" else clean[N_DEV:N_DEV + N_TEST]
+    print(f"{len(cases)} drafted, {len(clean)} clean; running {len(split)} {a.split} cases", flush=True)
     with cf.ThreadPoolExecutor(a.workers) as pool:
-        results = list(pool.map(evaluate, clean))
-    RESULTS.write_text("".join(json.dumps(r) + "\n" for r in results))
-    REPORT.write_text(summarise(results, len(cases), sum(c["leak"] for c in cases)))
-    print(REPORT.read_text())
+        results = list(pool.map(evaluate, split))
+    out = HERE / f"results_{a.split}.jsonl"
+    out.write_text("".join(json.dumps(r) + "\n" for r in results))
+    report = summarise(results, len(cases), sum(c["leak"] for c in cases))
+    if a.split == "test":
+        REPORT.write_text(report)
+    print(report)
 
 
 if __name__ == "__main__":

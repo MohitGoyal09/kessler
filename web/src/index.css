@@ -1,0 +1,300 @@
+@import "tailwindcss";
+
+/* Flight readiness: cool paper, ink, a signal-orange brand mark, and three risk colours. Light by default, dark as a toggle. */
+:root {
+  --paper: #f4f5f3;
+  --paper-2: #eaece9;
+  --surface: #ffffff;
+  --ink: #14171b;
+  --ink-2: #323840;
+  --muted: #616973;
+  --faint: #939aa3;
+  --rule: #dfe2e4;
+  --rule-strong: #cbd0d4;
+  --signal: #d9531e;
+  --danger: #b0371b;
+  --danger-soft: #fbe8e2;
+  --warn: #9a5c00;
+  --warn-soft: #faefda;
+  --ok: #2d6a4d;
+  --ok-soft: #e3efe8;
+  --neutral: #55606c;
+  --neutral-soft: #eaedf0;
+  --focus: #1f4f8f;
+  --shadow: 0 1px 2px rgb(20 23 27 / 0.06), 0 4px 16px -4px rgb(20 23 27 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(20 23 27 / 0.06), 0 12px 32px -8px rgb(20 23 27 / 0.14);
+
+  /* motion tokens (transitions.dev scale, Emil's curves) */
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-slow: 400ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --paper: #0f1113;
+  --paper-2: #171a1d;
+  --surface: #1c1f23;
+  --ink: #e8eaec;
+  --ink-2: #c7ccd1;
+  --muted: #98a0a8;
+  --faint: #6f7780;
+  --rule: #2a2e33;
+  --rule-strong: #383d43;
+  --signal: #f07a45;
+  --danger: #f08a70;
+  --danger-soft: #3a1f18;
+  --warn: #e3ae5a;
+  --warn-soft: #382c16;
+  --ok: #79bb98;
+  --ok-soft: #1b3027;
+  --neutral: #9aa4b0;
+  --neutral-soft: #252a30;
+  --focus: #8fb4e8;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -4px rgb(0 0 0 / 0.4);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-focus: var(--focus);
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --shadow-card: var(--shadow);
+  --shadow-lift: var(--shadow-lift);
+  --ease-out-strong: var(--ease-out);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--focus) 22%, transparent);
+}
+
+/* Pressable feedback: 0.96 on press, never below 0.95 (make-interfaces-feel-better). */
+.press {
+  transition: transform 160ms var(--ease-out), background-color var(--duration-quick) ease, color var(--duration-quick) ease,
+    box-shadow var(--duration-quick) ease, border-color var(--duration-quick) ease;
+}
+.press:active {
+  transform: scale(0.96);
+}
+
+/* Shimmer for in-progress lines (transitions.dev "thinking states"); pure CSS, linear. */
+.shimmer {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--ink) 50%, var(--muted) 60%, var(--muted) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Text state swap with a small blur (transitions.dev 04), used for the verdict line. */
+.swap-in {
+  animation: swap-in var(--duration-fast) var(--ease-out);
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+    filter: blur(2px);
+  }
+}
+
+/* Staggered rise for first-time entrances only (home screen). */
+.rise {
+  animation: rise var(--duration-slow) var(--ease-out) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(3px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Drawer curve from Emil's skill; enters from its own edge. */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* Answer typography */
+.prose-answer {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.prose-answer p {
+  margin: 0 0 0.75em;
+}
+.prose-answer strong {
+  font-weight: 600;
+}
+.prose-answer em {
+  font-style: italic;
+}
+.prose-answer h1,
+.prose-answer h2,
+.prose-answer h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 18px;
+  margin: 1.2em 0 0.4em;
+}
+.prose-answer ul,
+.prose-answer ol {
+  margin: 0 0 0.75em;
+  padding-left: 1.2em;
+}
+.prose-answer li {
+  margin: 0.25em 0;
+}
+.prose-answer table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  margin: 0.5em 0 1em;
+}
+.prose-answer th,
+.prose-answer td {
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  padding: 6px 8px;
+  vertical-align: top;
+}
+.prose-answer th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.prose-answer code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+.prose-answer blockquote {
+  margin: 0.5em 0 0.75em;
+  padding-left: 12px;
+  border-left: 2px solid var(--rule-strong);
+  color: var(--ink-2);
+}
+.prose-answer hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 1em 0;
+}
+
+/* React Flow: inherit the theme */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--rule-strong);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--paper-2);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-border-color: var(--rule);
+}
+.react-flow__attribution {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .swap-in {
+    animation: fade 0.2s ease both;
+  }
+  .shimmer {
+    animation: none;
+    color: var(--muted);
+  }
+  .press:active {
+    transform: none;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

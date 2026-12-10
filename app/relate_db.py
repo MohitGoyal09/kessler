@@ -117,14 +117,14 @@ def _wait(fut):
 
 
 # One left-to-right pass over strings and comments (two separate passes can be fooled by a quote inside a comment).
-TOKEN_RE = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"", re.S)
+TOKEN_RE = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|`(?:[^`]|``)*`", re.S)
 MAX_ROWS = 50
 
 
 def guarded_read(query: str) -> list[dict]:
     """Run free-form Cypher only if Relate's own classifier says it is a pure read. Raises ValueError otherwise."""
     kind = _wait(_LANES["adhoc"].submit(lambda conn: conn.classify(query).query_type))
-    code = TOKEN_RE.sub(lambda m: "''" if m.group(0)[0] in "'\"" else " ", query)
+    code = TOKEN_RE.sub(lambda m: {"'": "''", '"': "''", "`": "x"}.get(m.group(0)[0], " "), query)
     # second guard: the engine already refuses file and URL loads by default, but never allow them here
     if kind != "r" or re.search(r"\bLOAD\s+CSV\b|\bUSE\b", code, re.I):
         raise ValueError("Only read-only queries are allowed.")

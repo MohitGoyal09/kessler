@@ -3,7 +3,6 @@ import contextlib
 import json
 import os
 from pathlib import Path
-from urllib.parse import urlparse
 
 # load .env (no extra dependency)
 _env = Path(__file__).resolve().parent.parent / ".env"
@@ -45,9 +44,10 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
 
 @app.middleware("http")
-async def same_origin_posts(req: Request, call_next):
+async def same_origin_writes(req: Request, call_next):
+    """Browsers send Origin on cross-site writes: it must equal this server's own scheme://host:port."""
     origin = req.headers.get("origin")
-    if req.method == "POST" and origin and urlparse(origin).hostname not in ALLOWED_HOSTS:
+    if req.method not in ("GET", "HEAD", "OPTIONS") and origin and origin != str(req.base_url).rstrip("/"):
         return JSONResponse({"error": "cross-origin request refused"}, status_code=403)
     return await call_next(req)
 

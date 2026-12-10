@@ -146,12 +146,13 @@ def find_silos(component: str | None = None, subsystem: str | None = None, min_c
         WITH c, f, s, l
         WHERE $subsystem IS NULL OR s.name = $subsystem
         WITH c, f, collect(DISTINCT l.center) AS centers, collect(DISTINCT l.number) AS lessons,
-             min(l.year) AS first, max(l.year) AS last
+             collect(DISTINCT {number: l.number, center: l.center, year: l.year, title: l.title,
+                               consequence: l.consequence}) AS rows, min(l.year) AS first, max(l.year) AS last
         WHERE size(centers) >= $min
         OPTIONAL MATCH (a:Lesson)-[x:REFERENCES]->(b:Lesson) WHERE a.number IN lessons AND b.number IN lessons
-        WITH c, f, centers, lessons, first, last, count(x) AS links
+        WITH c, f, centers, lessons, rows, first, last, count(x) AS links
         RETURN c.name AS component, f.name AS failure_mode, centers, size(centers) AS n_centers,
-               size(lessons) AS n_lessons, lessons, first, last, links
+               size(lessons) AS n_lessons, lessons, rows, first, last, links
         ORDER BY n_centers DESC, n_lessons DESC, last - first DESC LIMIT $limit""",
               {"component": _component(component) if component else None, "subsystem": subsystem,
                "min": min_centers, "limit": limit})
@@ -164,7 +165,7 @@ def find_silos(component: str | None = None, subsystem: str | None = None, min_c
             ev.edge(n, f, "FAILED_BY")
             ev.edge(n, ev.entity("Center", r["center"]), "FROM")
     for s in rows:
-        s["lessons"] = s["lessons"][:15]
+        s["lessons"] = sorted(s.pop("rows"), key=lambda r: r["year"])[:24]
     return {"silos": rows, "graph": ev.dump(),
             "note": "links = REFERENCES edges among these lessons; 0 means every centre wrote it up on its own."}
 
