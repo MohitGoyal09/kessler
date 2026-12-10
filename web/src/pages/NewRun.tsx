@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight, FileText } from 'lucide-react'
 import { PlanComposer } from '@/components/inputs'
+import { Probe } from '@/components/Probe'
 import { Button } from '@/components/ui/button'
 import { href } from '@/lib/router'
 import { ago, useRuns } from '@/lib/runs'
@@ -45,12 +46,12 @@ interface Props {
 }
 
 function RecentRuns() {
-  const recent = useRuns().slice(0, 4)
+  const recent = useRuns().slice(0, 3)
   if (!recent.length) return null
   return (
-    <section className="mt-12" aria-labelledby="recent-h">
-      <h2 id="recent-h" className="mb-2 font-mono text-[12px] text-muted-foreground">
-        Recent runs
+    <section className="mt-10" aria-labelledby="recent-h">
+      <h2 id="recent-h" className="mb-1 text-[12.5px] font-medium text-muted-foreground">
+        Continue where you left off
       </h2>
       <ul className="border-t border-border">
         {recent.map((r) => (
@@ -73,38 +74,40 @@ function RecentRuns() {
 
 export function NewRun({ running, error, onRun, onCancel, initial }: Props) {
   return (
-    <div className="mx-auto w-full max-w-[720px] px-4 pt-14 pb-10 sm:px-6 sm:pt-20">
-      <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.015em]">{running ? 'Running pre-mortem' : 'What are you planning?'}</h1>
-      <p className="mt-1.5 text-[14px] text-muted-foreground">
-        {running
-          ? `Checking your plan against 2,117 NASA lessons${running.asOf ? `, written before ${running.asOf}` : ''}.`
-          : 'Describe what you will build, test or operate. Hindsight finds the NASA lessons that already went wrong with the same hardware.'}
-      </p>
-      <div className="mt-7">
-        {running ? (
-          <div className="space-y-6">
-            <Stages />
-            <div className="flex justify-end">
-              <Button variant="outline" size="sm" className="h-9" onClick={onCancel}>
-                Cancel
-              </Button>
+    <div className="flex min-h-full flex-col items-center px-4 py-12 sm:px-6">
+      <div className="my-auto w-full max-w-[720px]">
+        <div className="flex flex-col items-center text-center">
+          <Probe size={76} busy={!!running} />
+          <h1 className="mt-4 text-[30px] leading-tight font-semibold tracking-[-0.02em] text-balance">{running ? 'Reading the record…' : 'What are you planning?'}</h1>
+          <p className="mt-2 max-w-[52ch] text-[14.5px] text-pretty text-muted-foreground">
+            {running
+              ? `Checking your plan against 2,117 NASA lessons${running.asOf ? `, written before ${running.asOf}` : ''}.`
+              : 'Describe what you will build, test or operate. Hindsight finds the NASA lessons where the same hardware already went wrong.'}
+          </p>
+        </div>
+        <div className="mt-8">
+          {running ? (
+            <div className="rounded-[20px] border border-border bg-card p-5 shadow-lift">
+              <Stages />
+              <p className="mt-5 line-clamp-4 border-t border-border pt-4 text-[14px] leading-relaxed text-fg-2">{shorten(running.plan, 700)}</p>
+              <div className="mt-4 flex justify-end">
+                <Button variant="outline" size="sm" className="h-9" onClick={onCancel}>
+                  Cancel
+                </Button>
+              </div>
             </div>
-            <div className="rounded-[10px] border border-border p-4">
-              <div className="mb-1.5 text-[12px] font-medium text-muted-foreground">Your plan</div>
-              <p className="text-[14px] leading-relaxed text-fg-2">{shorten(running.plan, 700)}</p>
-            </div>
-          </div>
-        ) : (
-          <>
-            <PlanComposer onRun={onRun} busy={false} initial={initial} />
-            {error && (
-              <p role="alert" className="mt-3 text-[13.5px] text-risk">
-                {error}
-              </p>
-            )}
-            <RecentRuns />
-          </>
-        )}
+          ) : (
+            <>
+              <PlanComposer onRun={onRun} busy={false} initial={initial} />
+              {error && (
+                <p role="alert" className="mt-3 rounded-lg bg-risk-soft px-3 py-2 text-[13.5px] text-risk">
+                  {error}
+                </p>
+              )}
+              <RecentRuns />
+            </>
+          )}
+        </div>
       </div>
     </div>
   )

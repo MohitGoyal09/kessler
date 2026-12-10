@@ -9,7 +9,10 @@ import { api, askAgent, type Health, type Query } from '@/lib/api'
 import { go, useRoute } from '@/lib/router'
 import { runs, titleFor } from '@/lib/runs'
 import { AskPage } from '@/pages/Ask'
-import { CameBackPage, LessonPage, LessonsPage, RunsPage, SilosPage } from '@/pages/Explore'
+import { CameBackPage } from '@/pages/CameBack'
+import { LessonPage, LessonsPage } from '@/pages/Lessons'
+import { RunsPage } from '@/pages/Runs'
+import { SilosPage } from '@/pages/Silos'
 import { NewRun } from '@/pages/NewRun'
 import { RunView } from '@/pages/RunView'
 
@@ -103,9 +106,9 @@ export default function App() {
   if (head === 'runs' && id) screen = <RunView run={runs.get(id)} riskIndex={Number(route.query.get('risk') ?? 1) - 1} section="runs" onSearch={onSearch} />
   else if (head === 'runs') screen = <RunsPage section="runs" onSearch={onSearch} />
   else if (head === 'silos') screen = <SilosPage section="silos" onSearch={onSearch} component={route.query.get('c') ?? ''} index={Number(route.query.get('i') ?? 0)} />
-  else if (head === 'came-back') screen = <CameBackPage section="came-back" onSearch={onSearch} component={route.query.get('c') ?? ''} />
+  else if (head === 'came-back') screen = <CameBackPage section="came-back" onSearch={onSearch} component={route.query.get('c') ?? ''} index={Number(route.query.get('i') ?? 0)} />
   else if (head === 'lessons' && id) screen = <LessonPage section="lessons" onSearch={onSearch} number={id} />
-  else if (head === 'lessons') screen = <LessonsPage section="lessons" onSearch={onSearch} q={route.query.get('q') ?? ''} />
+  else if (head === 'lessons') screen = <LessonsPage section="lessons" onSearch={onSearch} q={route.query.get('q') ?? ''} n={route.query.get('n') ?? undefined} />
   else if (head === 'ask') screen = <AskPage section="ask" onSearch={onSearch} turns={turns} busy={turns.some((t) => t.status === 'streaming')} agent={!!health?.agent} onAsk={ask} onStop={stop} onRetry={(tid) => { const t = turns.find((x) => x.id === tid); setTurns((ts) => ts.filter((x) => x.id !== tid)); if (t) ask(t.question) }} />
   else
     screen = (

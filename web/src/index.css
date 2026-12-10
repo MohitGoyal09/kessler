@@ -312,8 +312,52 @@ mark.hit {
   --xy-controls-button-border-color: var(--border);
 }
 
+/* Probe, the mascot: drifts while idle, blinks now and then, scans while a run is working. */
+.probe-float {
+  animation: probe-float 5s ease-in-out infinite;
+}
+@keyframes probe-float {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.probe-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: probe-blink 5s ease-in-out infinite;
+}
+@keyframes probe-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+.probe-scan .probe-eye {
+  animation: probe-scan 1.4s ease-in-out infinite;
+}
+@keyframes probe-scan {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+.probe-beacon {
+  animation: pulse-text 2.4s ease-in-out infinite;
+}
+.probe-scan .probe-beacon {
+  animation-duration: 0.8s;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rise,
+  .probe-float,
+  .probe-eye,
+  .probe-beacon,
   .swap-in,
   .bar-in,
   .draw,

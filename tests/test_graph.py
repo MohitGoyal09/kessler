@@ -83,3 +83,12 @@ def test_run_cypher_caps_rows():
 def test_mission_lookup_does_not_guess_a_different_mission():
     assert g._mission("Mars Climate Orbiter") == "Mars Climate Orbiter"
     assert g._mission("Totally Unknown Probe 9") is None
+
+
+def test_spread_keeps_every_centre_in_the_sample():
+    from app.graph_tools import _spread
+
+    rows = [{"center": c, "year": y} for c, y in [("A", 1), ("A", 2), ("A", 3), ("B", 5), ("C", 9)]]
+    out = _spread(rows, 3)
+    assert {r["center"] for r in out} == {"A", "B", "C"}
+    assert [r["year"] for r in out] == sorted(r["year"] for r in out)

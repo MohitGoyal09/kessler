@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Code2, FileText, History, Menu, MessageSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, SquareCheckBig, Sun, Unlink } from 'lucide-react'
+import { BookOpen, ChevronRight, Code2, FileText, History, Keyboard, Menu, MessageSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, SquareCheckBig, Sun, Unlink } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { CypherList } from '@/components/evidence/CypherList'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,11 @@ import { ago, useRuns } from '@/lib/runs'
 import { cn, fmtInt } from '@/lib/utils'
 
 export type Section = 'new' | 'runs' | 'silos' | 'came-back' | 'ask' | 'lessons'
+
+const GROUPS: { title: string; ids: Section[] }[] = [
+  { title: 'Your work', ids: ['runs', 'ask'] },
+  { title: 'The graph', ids: ['silos', 'came-back', 'lessons'] },
+]
 
 const NAV: { id: Section; label: string; icon: typeof FileText; to: string; count?: number }[] = [
   { id: 'runs', label: 'Runs', icon: SquareCheckBig, to: '/runs' },
@@ -58,12 +63,28 @@ function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, 
           </Tooltip>
         )}
       </div>
+      <NavTip show={collapsed} label="Search (⌘K)">
+        <button
+          type="button"
+          onClick={onSearch}
+          aria-label="Search"
+          className={cn('press mb-2 flex h-9 items-center gap-2 rounded-lg text-[13.5px] text-muted-foreground hover:text-foreground', collapsed ? 'w-9 justify-center hover:bg-accent' : 'border border-border bg-background px-2.5 hover:border-border-strong')}
+        >
+          <Search className="size-4 shrink-0" strokeWidth={1.6} />
+          {!collapsed && (
+            <>
+              Search <Kbd className="ml-auto">⌘K</Kbd>
+            </>
+          )}
+        </button>
+      </NavTip>
       <NavTip show={collapsed} label="New pre-mortem (N)">
         <a
           href={href('/new')}
           onClick={onNavigate}
           aria-label="New pre-mortem"
-          className={cn('press mb-3 flex h-9 items-center gap-2 rounded-lg bg-primary text-[13.5px] font-medium text-primary-foreground hover:opacity-90', collapsed ? 'w-9 justify-center' : 'px-2.5')}
+          aria-current={section === 'new' ? 'page' : undefined}
+          className={cn('press mb-4 flex h-9 items-center gap-2 rounded-lg bg-primary text-[13.5px] font-medium text-primary-foreground hover:opacity-90', collapsed ? 'w-9 justify-center' : 'px-2.5')}
         >
           <Plus className="size-4 shrink-0" />
           {!collapsed && (
@@ -73,25 +94,28 @@ function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, 
           )}
         </a>
       </NavTip>
-      <nav aria-label="Views" className="flex flex-col gap-0.5">
-        {NAV.map(({ id, label, icon: Icon, to, count }) => (
-          <NavTip key={id} show={collapsed} label={label}>
-            <a href={href(to)} onClick={onNavigate} aria-label={collapsed ? label : undefined} aria-current={section === id ? 'page' : undefined} className={cn(item, section === id && 'bg-selected text-foreground')}>
-              <Icon className="size-4 shrink-0" strokeWidth={1.6} />
-              {!collapsed && (
-                <>
-                  {label}
-                  {id === 'runs' && history.length > 0 && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{history.length}</span>}
-                  {count !== undefined && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{fmtInt(count)}</span>}
-                </>
-              )}
-            </a>
-          </NavTip>
-        ))}
-      </nav>
+      {GROUPS.map(({ title, ids }) => (
+        <nav key={title} aria-label={title} className={cn('flex flex-col gap-0.5', collapsed ? 'items-center' : '', 'mb-3')}>
+          {!collapsed && <div className="px-2.5 pb-1 text-[12px] font-medium text-muted-foreground">{title}</div>}
+          {NAV.filter((n) => ids.includes(n.id)).map(({ id, label, icon: Icon, to, count }) => (
+            <NavTip key={id} show={collapsed} label={label}>
+              <a href={href(to)} onClick={onNavigate} aria-label={collapsed ? label : undefined} aria-current={section === id ? 'page' : undefined} className={cn(item, section === id && 'bg-selected text-foreground')}>
+                <Icon className="size-4 shrink-0" strokeWidth={1.6} />
+                {!collapsed && (
+                  <>
+                    {label}
+                    {id === 'runs' && history.length > 0 && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{history.length}</span>}
+                    {count !== undefined && <span className="ml-auto font-mono text-[12px] text-muted-foreground tabular-nums">{fmtInt(count)}</span>}
+                  </>
+                )}
+              </a>
+            </NavTip>
+          ))}
+        </nav>
+      ))}
       {!collapsed && history.length > 0 && (
         <>
-          <div className="px-2.5 pt-5 pb-1.5 text-[12px] font-medium text-muted-foreground">Recent</div>
+          <div className="px-2.5 pb-1 text-[12px] font-medium text-muted-foreground">Recent runs</div>
           <ul className="flex flex-col gap-0.5">
             {history.slice(0, 5).map((r) => (
               <li key={r.id} className={cn('group relative flex h-9 items-center rounded-lg text-fg-2 hover:bg-accent hover:text-foreground has-[[data-state=open]]:bg-accent', runId === r.id && 'bg-selected text-foreground')}>
@@ -106,16 +130,22 @@ function SidebarBody({ section, runId, onSearch, onNavigate, collapsed = false, 
           </ul>
         </>
       )}
-      <NavTip show={collapsed} label="Search (⌘K)">
-        <button type="button" onClick={onSearch} aria-label="Search" className={cn('press mt-auto flex h-9 items-center gap-2.5 rounded-lg text-[13.5px] text-muted-foreground hover:bg-accent hover:text-foreground', collapsed ? 'w-9 justify-center' : 'px-2.5')}>
-          <Search className="size-4 shrink-0" strokeWidth={1.6} />
+      <NavTip show={collapsed} label="Keyboard shortcuts (?)">
+        <button
+          type="button"
+          onClick={() => document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}
+          aria-label="Keyboard shortcuts"
+          className={cn('press mt-auto flex h-9 items-center gap-2.5 rounded-lg text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground', collapsed ? 'w-9 justify-center' : 'px-2.5')}
+        >
+          <Keyboard className="size-4 shrink-0" strokeWidth={1.6} />
           {!collapsed && (
             <>
-              Search <Kbd className="ml-auto">⌘K</Kbd>
+              Shortcuts <Kbd className="ml-auto">?</Kbd>
             </>
           )}
         </button>
       </NavTip>
+      {!collapsed && <p className="truncate px-2.5 pt-1 font-mono text-[11.5px] text-muted-foreground">2,117 lessons · Relate graph</p>}
     </div>
   )
 }

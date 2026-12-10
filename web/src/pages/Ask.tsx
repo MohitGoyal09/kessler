@@ -1,17 +1,20 @@
-import { ArrowDown, MessageSquare } from 'lucide-react'
+import { ArrowDown, BatteryCharging, Cable, Orbit } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Composer } from '@/components/inputs'
+import { Probe } from '@/components/Probe'
 import { PageHeader, StatusBar, type Section } from '@/components/shell'
 import { TurnView } from '@/components/thread/TurnView'
 import type { Turn } from '@/components/thread/types'
 import { Button } from '@/components/ui/button'
 import { go } from '@/lib/router'
+import { cn } from '@/lib/utils'
 
 export const EXAMPLE_QUESTIONS = [
   'Which battery problems were learned at several centres but never linked?',
   'What went wrong on Mars Climate Orbiter, and which later missions hit the same failure?',
   'Show me connector mishaps where an earlier fix was never verified.',
 ]
+const EXAMPLE_ICONS = [BatteryCharging, Orbit, Cable]
 
 interface Props {
   section: Section
@@ -42,24 +45,26 @@ export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop, 
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <PageHeader section={section} onSearch={onSearch} crumbs={[{ label: 'Ask' }]} />
       <main ref={scroller} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[760px] px-4 py-7 sm:px-8">
+        <div className={cn('mx-auto flex max-w-[780px] flex-col px-4 sm:px-8', turns.length ? 'py-8' : 'min-h-full justify-center py-12')}>
           {turns.length === 0 && (
-            <div>
-              <h1 className="text-[24px] font-semibold tracking-[-0.015em]">Ask the lessons</h1>
-              <p className="mt-1.5 text-[14px] text-muted-foreground">Answers come only from the graph, and cite every lesson used. Each step and its Cypher are kept.</p>
+            <div className="text-center">
+              <Probe size={72} className="mx-auto" />
+              <h1 className="mt-4 text-[30px] font-semibold tracking-[-0.02em]">Ask the lessons</h1>
+              <p className="mx-auto mt-2 max-w-[56ch] text-[14.5px] text-pretty text-muted-foreground">Answers come only from the graph and cite every lesson they use. Each step and its Cypher query are kept.</p>
               {agent ? (
-                <ul className="mt-6 border-t border-border">
-                  {EXAMPLE_QUESTIONS.map((q) => (
-                    <li key={q} className="border-b border-border">
-                      <button type="button" onClick={() => onAsk(q)} disabled={busy} className="press flex w-full items-center gap-3 px-1 py-3 text-left text-[14px] hover:bg-accent disabled:opacity-50">
-                        <MessageSquare className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
-                        {q}
+                <div className="mt-8 grid gap-2 text-left sm:grid-cols-3">
+                  {EXAMPLE_QUESTIONS.map((q, i) => {
+                    const Icon = EXAMPLE_ICONS[i]
+                    return (
+                      <button key={q} type="button" onClick={() => onAsk(q)} disabled={busy} className="press group flex flex-col gap-3 rounded-xl border border-border p-3.5 text-left hover:border-border-strong hover:bg-accent/60 disabled:opacity-50">
+                        <Icon className="size-[18px] text-muted-foreground group-hover:text-foreground" strokeWidth={1.6} />
+                        <span className="text-[13.5px] leading-snug">{q}</span>
                       </button>
-                    </li>
-                  ))}
-                </ul>
+                    )
+                  })}
+                </div>
               ) : (
-                <p className="mt-6 rounded-[10px] border border-dashed border-border-strong px-4 py-4 text-[13.5px] text-muted-foreground">
+                <p className="mt-8 rounded-xl border border-dashed border-border-strong px-4 py-4 text-[13.5px] text-muted-foreground">
                   The agent needs a Gemini key. Add GEMINI_API_KEY to .env and restart the server. Pre-mortems, Silos and Came back work without it.{' '}
                   <Button variant="link" className="h-auto p-0 text-[13.5px]" onClick={() => go('/new')}>
                     Run a pre-mortem
@@ -83,9 +88,10 @@ export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop, 
           </button>
         )}
       </main>
-      <div className="no-print shrink-0 border-t border-border px-4 py-3 sm:px-8">
-        <div className="mx-auto flex max-w-[760px] items-center gap-2">
-          <div className="min-w-0 flex-1">
+      <div className="no-print relative shrink-0 px-4 pb-4 sm:px-8">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-8 h-8 bg-gradient-to-t from-background to-transparent" />
+        <div className="mx-auto flex max-w-[780px] items-center gap-2">
+          <div className="min-w-0 flex-1 rounded-[22px] shadow-lift">
             <Composer onSend={onAsk} onStop={onStop} busy={busy} disabled={!agent} placeholder={agent ? (turns.length ? 'Ask a follow-up…' : 'Ask about a component, a mission or a centre…') : 'Set GEMINI_API_KEY to ask'} />
           </div>
         </div>

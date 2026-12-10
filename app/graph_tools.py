@@ -132,6 +132,19 @@ def get_lesson(lesson: str) -> dict:
 
 # ---------------------------------------------------------------- the graph-only questions
 
+def _spread(rows: list[dict], cap: int) -> list[dict]:
+    """Pick up to `cap` lessons so every centre shows up: round-robin over centres, earliest first, then sort by year."""
+    by: dict[str, list[dict]] = {}
+    for r in sorted(rows, key=lambda r: r["year"]):
+        by.setdefault(r["center"], []).append(r)
+    out: list[dict] = []
+    while len(out) < cap and any(by.values()):
+        for c in list(by):
+            if by[c] and len(out) < cap:
+                out.append(by[c].pop(0))
+    return sorted(out, key=lambda r: r["year"])
+
+
 def find_silos(component: str | None = None, subsystem: str | None = None, min_centers: int = 3,
                limit: int = 12) -> dict:
     """Problems learned separately at several NASA centres whose lessons never reference each other.
@@ -165,7 +178,7 @@ def find_silos(component: str | None = None, subsystem: str | None = None, min_c
             ev.edge(n, f, "FAILED_BY")
             ev.edge(n, ev.entity("Center", r["center"]), "FROM")
     for s in rows:
-        s["lessons"] = sorted(s.pop("rows"), key=lambda r: r["year"])[:24]
+        s["lessons"] = _spread(s.pop("rows"), 24)
     return {"silos": rows, "graph": ev.dump(),
             "note": "links = REFERENCES edges among these lessons; 0 means every centre wrote it up on its own."}
 

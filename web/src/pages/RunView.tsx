@@ -303,7 +303,7 @@ export function RunView({ run, riskIndex, section, onSearch }: { run: Run | null
       <PageHeader section={section} runId={run.id} onSearch={onSearch} crumbs={[{ label: 'Runs', to: '/runs' }, { label: run.title }]} actions={actions} />
       <div className="flex min-h-0 flex-1">
         <main className="min-w-0 flex-1 overflow-y-auto">
-          <div className="max-w-[860px] px-4 py-7 sm:px-8">
+          <div className="mx-auto max-w-[1080px] px-4 py-8 sm:px-10">
             {r.as_of && (
               <div className="mb-3">
                 <Chip tone="back" icon={CalendarClock}>
