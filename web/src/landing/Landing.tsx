@@ -1,16 +1,15 @@
 import { ArrowRight, ArrowUpRight, Check, Copy, Unlink } from "lucide-react";
 import { NumberTicker } from "@/components/magicui/number-ticker";
-import { MotionConfig, motion, useScroll, useTransform } from "motion/react";
+import { MotionConfig } from "motion/react";
 import { useState } from "react";
 import { Chip } from "@/components/shell";
 import type { Graph, StageEvent } from "@/lib/api";
 import { yearSpan } from "@/lib/utils";
 import { SiloMap } from "@/pages/Silos";
 import { AskStage } from "./AskStage";
-import { Cascade } from "./Cascade";
 import { EvalSection } from "./EvalSection";
 import { HowItWorks } from "./HowItWorks";
-import { HeroDemo } from "./HeroDemo";
+import { DataWall } from "./DataWall";
 import { Footer } from "./Footer";
 import { GitHubIcon, Nav } from "./Nav";
 import { Reveal } from "./Reveal";
@@ -24,10 +23,7 @@ const REFS = data.refs as [string, string][];
 const SILO = data.silo;
 const RUN = data.run as { plan: string; events: StageEvent[] };
 const REPO = "https://github.com/MohitGoyal09/kessler";
-const stageOf = (name: string) => RUN.events.find((e) => (e as { stage?: string }).stage === name) as unknown as Record<string, unknown>;
-const PARTS = (stageOf("profile").components as string[]).length;
-const MATCHED = stageOf("lessons").matched as number;
-const RISKS = (RUN.events.find((e) => (e as { stage?: string }).stage === "risks") as unknown as { risks: Parameters<typeof HeroDemo>[0]["risks"] }).risks;
+const RISKS = (RUN.events.find((e) => (e as { stage?: string }).stage === "risks") as unknown as { risks: Parameters<typeof EvalSection>[0]["risks"] }).risks;
 
 
 function CopyLine({ text }: { text: string }) {
@@ -53,70 +49,39 @@ function CopyLine({ text }: { text: string }) {
 }
 
 
-/** The hook: the cascade falls behind at half speed while the headline lifts away (parallax on window scroll). */
+/** The hook: every NASA lesson on one tilted timeline, and one real silo lighting up across it. */
 function Hero() {
-  const { scrollY } = useScroll();
-  const fieldY = useTransform(scrollY, [0, 900], [0, 260]);
-  const fieldScale = useTransform(scrollY, [0, 900], [1, 1.12]);
-  const textY = useTransform(scrollY, [0, 700], [0, -60]);
+  const centres = new Set(SILO.lessons.map((l: { center: string }) => l.center)).size;
   return (
-    <section
-      aria-labelledby="hero-h"
-      className="relative min-h-[100svh] overflow-hidden"
-    >
-      <motion.div
-        className="absolute inset-0"
-        style={{ y: fieldY, scale: fieldScale }}
-      >
-        <Cascade lessons={LESSONS} className="h-full w-full" />
-      </motion.div>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#050608]"
-      />
-      <div className="relative mx-auto flex min-h-[100svh] max-w-[1320px] flex-col justify-center px-5 pt-32 pb-24 sm:px-8">
-        <motion.h1
+    <section aria-labelledby="hero-h" className="relative flex min-h-[100svh] flex-col overflow-hidden">
+      <DataWall lessons={LESSONS} silo={SILO.lessons} className="absolute inset-x-0 top-[72px] h-[40svh] min-h-[260px] sm:h-[54svh] sm:min-h-[380px]" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[46svh] bg-gradient-to-b from-transparent via-[#050608]/85 to-[#050608]" />
+      <div className="relative mx-auto mt-auto w-full max-w-[1320px] px-5 pb-16 sm:px-8 sm:pb-20">
+        <h1
           id="hero-h"
-          style={{ y: textY }}
-          className="hero-in text-[clamp(2.8rem,1.2rem+5.4vw,6.25rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
+          className="hero-in max-w-[18ch] text-[clamp(2.6rem,1.2rem+5vw,6rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
         >
-          Find the failure{" "}
-          <span className="block text-white/45">NASA already learned.</span>
-        </motion.h1>
-        <div className="mt-12 grid items-start gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0">
-          <div>
-            <p className="hero-in max-w-[42ch] text-[clamp(1.05rem,0.95rem+0.4vw,1.25rem)] leading-[1.55] text-white/70 [animation-delay:120ms]">
-              Paste a mission plan. Kessler checks it against 2,117 NASA lessons
-              learned and shows where each risk happened before, and whether the
-              fix held.
-            </p>
-            <div className="hero-in mt-9 flex flex-wrap gap-3 [animation-delay:220ms]">
-              <a
-                href="#run"
-                className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90"
-              >
-                Run it locally <ArrowRight className="size-4" />
-              </a>
-              <a
-                href={REPO}
-                className="press inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-medium text-white hover:border-white/50"
-              >
-                <GitHubIcon className="size-[18px]" /> View on GitHub
-              </a>
-            </div>
-            <dl className="hero-in mt-12 grid max-w-[420px] grid-cols-3 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 [animation-delay:320ms]">
-              {[[2117, "NASA lessons"], [15, "centres"], [637, "silos found"]].map(([v, l]) => (
-                <div key={l} className="bg-[#050608]/80 px-4 py-3.5 backdrop-blur-sm">
-                  <dd className="text-[26px] font-semibold tracking-[-0.03em] tabular-nums">
-                    <NumberTicker value={v as number} className="font-sans tracking-[-0.03em] text-white" />
-                  </dd>
-                  <dt className="mt-0.5 text-[13px] text-white/50">{l}</dt>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div className="hero-in [animation-delay:260ms]">
-            <HeroDemo plan={RUN.plan} parts={PARTS} lessons={MATCHED} risks={RISKS} />
+          NASA learned this {centres} times.{" "}
+          <span className="block text-white/45">No one connected them.</span>
+        </h1>
+        <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <p className="hero-in max-w-[52ch] text-[clamp(1.05rem,0.95rem+0.35vw,1.2rem)] leading-[1.55] text-white/70 [animation-delay:120ms]">
+            Every dot is a NASA lesson learned. The lit ones are one failure, written up at {centres} centres
+            and never cited between them. Kessler checks your mission plan against all 2,117.
+          </p>
+          <div className="hero-in flex shrink-0 flex-wrap gap-3 [animation-delay:220ms]">
+            <a
+              href="#run"
+              className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90"
+            >
+              Run it locally <ArrowRight className="size-4" />
+            </a>
+            <a
+              href={REPO}
+              className="press inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-medium text-white hover:border-white/50"
+            >
+              <GitHubIcon className="size-[18px]" /> View on GitHub
+            </a>
           </div>
         </div>
       </div>
