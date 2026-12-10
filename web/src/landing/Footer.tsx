@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { motion, useScroll, useTransform } from 'motion/react'
 import { useRef } from 'react'
-import { KesslerMark } from '@/components/brand/KesslerMark'
+import { KesslerLogo } from '@/components/brand/KesslerMark'
 import { Probe } from '@/components/Probe'
 
 /** Footer: structure ported from Méschac Irung's Tailark footer on 21st.dev (brand column, link groups, bottom row),
@@ -63,7 +63,7 @@ export function Footer({ repo }: { repo: string }) {
         <div className="mt-24 grid gap-12 border-t border-white/10 pt-14 md:grid-cols-5">
           <div className="md:col-span-2">
             <a href="#top" className="flex items-center gap-2.5 text-[20px] font-semibold tracking-[-0.02em]">
-              <KesslerMark className="size-8" /> Kessler
+              <KesslerLogo className="h-7 w-auto" />
             </a>
             <p className="mt-4 max-w-[34ch] text-[14.5px] leading-[1.6] text-white/55">
               A pre-mortem for mission plans, built on 2,117 NASA lessons learned in one Relate graph file. Named after Donald J. Kessler's 1978 cascade.
