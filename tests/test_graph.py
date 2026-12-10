@@ -104,3 +104,12 @@ def test_neighbourhood_graph_spans_centres_and_links_every_lesson():
     assert d["centres"] >= 5
     assert all(e["from"] in nodes and e["to"] in nodes for e in d["graph"]["edges"])
     assert "error" in neighbourhood(mission="No Such Mission Anywhere")
+
+
+def test_suggest_matches_partial_words_for_components_and_missions():
+    from app.graph_tools import suggest
+
+    assert "valve" in [c["name"] for c in suggest("valv")["components"]]
+    assert "Mars Climate Orbiter" in [m["name"] for m in suggest("climate")["missions"]]
+    top = suggest("")
+    assert top["components"] and top["missions"]

@@ -168,6 +168,11 @@ def mission(name: str):
     return _wrap(gt.mission_profile, mission=name)
 
 
+@app.get("/api/graph/suggest")
+def graph_suggest(q: str = "", limit: int = 6):
+    return _wrap(gt.suggest, q=q, limit=limit)
+
+
 @app.get("/api/graph")
 def graph(component: str | None = None, mission: str | None = None, limit: int = 24):
     return _wrap(gt.neighbourhood, component=component or None, mission=mission or None, limit=limit)

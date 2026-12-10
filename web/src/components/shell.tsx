@@ -18,16 +18,16 @@ import { cn, fmtInt } from '@/lib/utils'
 export type Section = 'new' | 'runs' | 'silos' | 'came-back' | 'ask' | 'lessons' | 'graph'
 
 const GROUPS: { title: string; ids: Section[] }[] = [
-  { title: 'Your work', ids: ['runs', 'ask'] },
+  { title: 'Your work', ids: ['ask', 'runs'] },
   { title: 'The graph', ids: ['graph', 'silos', 'came-back', 'lessons'] },
 ]
 
 const NAV: { id: Section; label: string; icon: typeof FileText; to: string; count?: number }[] = [
+  { id: 'ask', label: 'Ask', icon: MessageSquare, to: '/ask' },
   { id: 'runs', label: 'Runs', icon: SquareCheckBig, to: '/runs' },
   { id: 'graph', label: 'Knowledge graph', icon: Waypoints, to: '/graph' },
   { id: 'silos', label: 'Silos', icon: Unlink, to: '/silos', count: 637 },
   { id: 'came-back', label: 'Came back', icon: History, to: '/came-back' },
-  { id: 'ask', label: 'Ask', icon: MessageSquare, to: '/ask' },
   { id: 'lessons', label: 'Lessons', icon: BookOpen, to: '/lessons', count: 2117 },
 ]
 

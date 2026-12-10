@@ -280,6 +280,31 @@ def _mission(name: str) -> str | None:
     return next((h["n"] for h in hits if _close(name, h["n"])), None)
 
 
+def suggest(q: str = "", limit: int = 6) -> dict:
+    """Components and missions to centre the graph on: full-text matches for `q`, or the most-documented ones."""
+    limit = max(1, min(int(limit), 10))
+    q = (q or "").strip().lower()[:60]
+    if not q:
+        comps = ro("MATCH (c:Component) RETURN c.name AS name, c.lessons AS lessons ORDER BY c.lessons DESC LIMIT $k", {"k": limit})
+        miss = ro("MATCH (m:Mission) RETURN m.name AS name, m.lessons AS lessons ORDER BY m.lessons DESC LIMIT $k", {"k": limit})
+        return {"components": comps, "missions": miss}
+
+    def pick(label: str, index: str) -> list[dict]:
+        # Substring first (so "valv" finds "valve" while typing), then full-text matches on whole words.
+        rows = ro(f"MATCH (n:{label}) WHERE toLower(n.name) CONTAINS $q RETURN n.name AS name, n.lessons AS lessons "
+                  "ORDER BY n.lessons DESC LIMIT $k", {"q": q, "k": limit})
+        words = _ft(q)
+        if len(rows) < limit and words:
+            seen = {r["name"] for r in rows}
+            more = ro(f"MATCH (n:{label}) SEARCH n IN (FULLTEXT INDEX {index} FOR $w LIMIT 20) SCORE AS s "
+                      "RETURN n.name AS name, n.lessons AS lessons ORDER BY s DESC", {"w": words})
+            rows += [r for r in more if r["name"] not in seen][: limit - len(rows)]
+        return rows
+
+    comps, miss = pick("Component", "component_ft"), pick("Mission", "mission_ft")
+    return {"components": comps, "missions": miss}
+
+
 def neighbourhood(component: str | None = None, mission: str | None = None, limit: int = 24) -> dict:
     """The graph around one component or mission, for the Graph page: its lessons, what failed, where it was learned,
     which missions they concern, and any REFERENCES between them. Every centre and failure mode is a real node."""

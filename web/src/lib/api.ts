@@ -210,6 +210,7 @@ export const api = {
   silos: (p: { component?: string; subsystem?: string; min_centers?: number } = {}) => getJSON<Silos>(`/api/silos?${q({ ...p, limit: 20 })}`),
   recurrences: (p: { component?: string; failure_mode?: string } = {}) => getJSON<Recurrences>(`/api/recurrences?${q({ ...p, limit: 20 })}`),
   lesson: (n: string) => getJSON<LessonDetail>(`/api/lesson?${q({ n })}`),
+  suggest: (text: string) => getJSON<{ components: { name: string; lessons: number }[]; missions: { name: string; lessons: number }[] }>(`/api/graph/suggest?${q({ q: text, limit: 6 })}`),
   graph: (p: { component?: string; mission?: string }) => getJSON<Neighbourhood>(`/api/graph?${q({ ...p, limit: 24 })}`),
   search: (text: string, limit = 8, center?: string) => getJSON<{ results: Lesson[] }>(`/api/search?${q({ q: text, limit, center })}`),
 }

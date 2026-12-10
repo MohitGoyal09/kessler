@@ -1,20 +1,17 @@
-import { ArrowUpRight, Boxes, Building2, Orbit, Search, TriangleAlert, Waypoints, X } from 'lucide-react'
+import { ArrowUpRight, Boxes, Building2, Orbit, TriangleAlert, Waypoints, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { GraphKeyBar } from '@/components/graph/GraphKey'
+import { GraphSearch } from '@/components/graph/GraphSearch'
 import { GraphView } from '@/components/graph/GraphView'
 import { Chip, type Section } from '@/components/shell'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type GraphNode, type Neighbourhood } from '@/lib/api'
 import { go, href } from '@/lib/router'
-import { SEVERE, cn, consequenceLabel } from '@/lib/utils'
+import { SEVERE, consequenceLabel } from '@/lib/utils'
 import { ErrorBox, Frame, centre, errText } from './common'
 
 type Kind = 'component' | 'mission'
-const PRESETS: Record<Kind, string[]> = {
-  component: ['battery', 'valve', 'connector', 'flight software', 'o-ring', 'parachute'],
-  mission: ['Mars Climate Orbiter', 'Space Shuttle', 'Hubble Space Telescope', 'Genesis', 'International Space Station'],
-}
 const ICON = { Center: Building2, Mission: Orbit, Component: Boxes, FailureMode: TriangleAlert } as const
 
 /** Details for the selected node, with the next step that makes sense for its type. */
@@ -79,11 +76,7 @@ export function GraphPage({ section, onSearch, component, mission }: { section: 
   const [data, setData] = useState<Neighbourhood | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sel, setSel] = useState<string>('')
-  const [tab, setTab] = useState<Kind>(kind)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
-  useEffect(() => {
-    setTab(kind)
-  }, [kind])
   const load = () => {
     setData(null)
     setError(null)
@@ -100,7 +93,6 @@ export function GraphPage({ section, onSearch, component, mission }: { section: 
     return { nodes, edges: data.graph.edges.filter((e) => ids.has(e.from) && ids.has(e.to)) }
   }, [data, hidden])
   const node = useMemo(() => data?.graph.nodes.find((n) => n.id === sel), [data, sel])
-  const submit = (v: string) => v && go('/graph', tab === 'mission' ? { m: v } : { c: v })
   const toggle = (t: string) =>
     setHidden((h) => {
       const next = new Set(h)
@@ -124,39 +116,8 @@ export function GraphPage({ section, onSearch, component, mission }: { section: 
             <ErrorBox message={error} retry={load} />
           </div>
         )}
-        {/* One-row toolbar: what to centre the graph on. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-2 p-3">
-          <div className="pointer-events-auto flex h-11 items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-lift backdrop-blur">
-            <div role="tablist" aria-label="Focus type" className="flex gap-0.5 rounded-lg bg-muted p-0.5">
-              {(['component', 'mission'] as Kind[]).map((k) => (
-                <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('press h-7 rounded-md px-2.5 text-[12.5px] font-medium capitalize', tab === k ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-                  {k}
-                </button>
-              ))}
-            </div>
-            <form
-              role="search"
-              className="flex h-9 w-[220px] items-center gap-2 px-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                submit(String(new FormData(e.currentTarget).get('focus') ?? '').trim())
-              }}
-            >
-              <Search className="size-4 shrink-0 text-muted-foreground" />
-              <label htmlFor="graph-focus" className="sr-only">
-                Centre the graph on a {tab}
-              </label>
-              <input key={tab} id="graph-focus" name="focus" placeholder={tab === 'mission' ? 'Any mission…' : 'Any component…'} className="h-full min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-muted-foreground" />
-            </form>
-            <div className="hidden h-6 w-px bg-border md:block" />
-            <div className="hidden items-center gap-1 pr-1 md:flex">
-              {PRESETS[tab].slice(0, 5).map((p) => (
-                <button key={p} type="button" onClick={() => submit(p)} className={cn('press h-7 rounded-md px-2 text-[12.5px] whitespace-nowrap', p.toLowerCase() === focus.toLowerCase() ? 'bg-foreground text-background' : 'text-fg-2 hover:bg-accent hover:text-foreground')}>
-                  {p}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="absolute top-3 left-3 z-20">
+          <GraphSearch onPick={(k, name) => go('/graph', k === 'mission' ? { m: name } : { c: name })} />
         </div>
         {data && view && (
           <div className="pointer-events-auto absolute bottom-3 left-3">
