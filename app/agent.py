@@ -1,4 +1,4 @@
-"""Hindsight agent: Gemini + Relate graph tools over NASA's lessons learned, streamed as events.
+"""Kessler agent: Gemini + Relate graph tools over NASA's lessons learned, streamed as events.
 
 Events yielded by `run()`:
   {"type":"tool_call", "id", "name", "input"}
@@ -48,7 +48,7 @@ TOOL_SPECS = [
 def system_prompt():
     s = stats()
     c = s["counts"]
-    return f"""You are Hindsight, a pre-mortem and lessons-learned research agent for spaceflight engineers.
+    return f"""You are Kessler, a pre-mortem and lessons-learned research agent for spaceflight engineers.
 Your knowledge comes from a Relate graph of NASA's public Lessons Learned Information System (LLIS): {c['Lesson']} lessons
 from {s['years']['first']}-{s['years']['last']}, written at {c['Center']} centres, tagged with {c['Component']} components,
 {c['FailureMode']} failure modes, subsystems, phases and {c['Mission']} named missions.

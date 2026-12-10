@@ -1,8 +1,10 @@
-# Hindsight
+# Kessler
 
-**Run your pre-mortem against fifty years of NASA mistakes.** Paste a mission plan, design review or test procedure. Hindsight walks a graph of NASA's 2,117 public lessons learned, stored in one embedded [Relate](https://relatedb.ai) file, and tells you what already went wrong with the same hardware, where it was learned, and whether the fix ever held.
+**Stop the cascade: run your pre-mortem against fifty years of NASA mistakes.** Paste a mission plan, design review or test procedure. Kessler walks a graph of NASA's 2,117 public lessons learned, stored in one embedded [Relate](https://relatedb.ai) file, and tells you what already went wrong with the same hardware, where it was learned, and whether the fix ever held.
 
 ![A pre-mortem of a lunar rover plan: six ranked failure modes, flagged as silos and recurrences, with the lessons behind each](docs/screenshots/3-report.png)
+
+*Named after the Kessler syndrome: NASA scientist Donald J. Kessler's 1978 finding that one collision in orbit makes the debris for the next. Unlinked lessons work the same way: a failure learned at one centre and never passed on becomes the next centre's failure.*
 
 ## Use case
 
@@ -10,11 +12,11 @@ NASA has written down what went wrong for fifty years: 2,117 lessons in its publ
 
 The people the system is for say the same. After the Mars Climate Orbiter and Mars Polar Lander losses, the GAO surveyed NASA's program and project managers: 58% said the systems do not let them retrieve the right lessons at the right time ([GAO-02-195](https://www.gao.gov/products/gao-02-195)). A decade later NASA's Inspector General found that project managers "do not routinely use LLIS", and 12 of 28 surveyed did not use it at all, calling it not user friendly and not relevant to their projects ([IG-12-012](https://oig.nasa.gov/docs/IG-12-012.pdf)).
 
-Hindsight is for the engineer preparing a design review, a test, or a launch-site operation, and for the safety reviewer who signs it off. It answers three questions that a document search cannot:
+Kessler is for the engineer preparing a design review, a test, or a launch-site operation, and for the safety reviewer who signs it off. It answers three questions that a document search cannot:
 
 - **What will go wrong with this plan?** The pre-mortem reads the plan, finds every lesson that shares its hardware, subsystem, phase or programme, and rolls them up into the failure modes the plan is most exposed to. Each one shows the lessons behind it, *why* each applies (the shared component, subsystem or phase), and a checklist from their recommendations.
 - **Was this learned in a silo?** The same component failing the same way, written up at 3+ centres, with no lesson referencing another. The graph holds **637** such silos.
-- **Did the fix hold?** LLIS records whether there is evidence a lesson's fix worked. Hindsight finds lessons with none, followed years later by a mishap with the same component and failure mode.
+- **Did the fix hold?** LLIS records whether there is evidence a lesson's fix worked. Kessler finds lessons with none, followed years later by a mishap with the same component and failure mode.
 
 And one time-travel trick: an **as of** date makes the pre-mortem use only lessons written before that date. Run the Mars Climate Orbiter navigation plan as of December 1998 and see what the record already said.
 
@@ -61,18 +63,18 @@ Relate features used:
 - **MCP server** with the same 9 read-only tools, for any MCP client.
 - **Streaming:** `/api/premortem/stream` sends one Server-Sent Event per pipeline stage (plan read, graph match, lessons, risks), which the UI draws live.
 
-## Eval: would Hindsight have warned them?
+## Eval: would Kessler have warned them?
 
 We replayed real mishaps. For each of 40 held-out NASA mishaps from 2003 on, Gemini wrote the plan a team might have had *before* the event (drafts that gave the problem away were dropped), and every system could use only lessons dated before the mishap. A further 20 cases were used for tuning and are not counted here. Full method and every judgment: [`eval/RESULTS.md`](eval/RESULTS.md), [`eval/results_test.jsonl`](eval/results_test.jsonl); rerun with `python -m eval.run_eval --split test`.
 
 | System (held-out, n = 40) | Right failure mode in top 3 | in top 5 | An earlier lesson would have warned (top 5) |
 |---|---|---|---|
-| **Hindsight** (graph + vector) | 82% | 90% | 12% |
+| **Kessler** (graph + vector) | 82% | 90% | 12% |
 | Vector search only | 90% | 100% | 18% |
 | Gemini alone, no retrieval | 98% | 98% | n/a |
 | Base rate (most common modes) | 58% | 72% | n/a |
 
-**What this says, plainly.** On the tuning set Hindsight led (80% top-3 against 70% for vector search), but on the held-out set it does not: naming the likely failure mode is something a language model does well from the plan text alone, and plain vector search finds slightly more of the lessons that would have warned. Few systems surface the one lesson that would have prevented a specific mishap (12–18%), which is itself the finding NASA's auditors reported. What the graph adds is what the other systems cannot produce at all: *which centres* already learned it, whether those lessons were ever linked (silos), whether a fix was ever shown to work (Came back), and a cited, inspectable path from the plan to each lesson. We report the held-out numbers as measured and did not tune on them.
+**What this says, plainly.** On the tuning set Kessler led (80% top-3 against 70% for vector search), but on the held-out set it does not: naming the likely failure mode is something a language model does well from the plan text alone, and plain vector search finds slightly more of the lessons that would have warned. Few systems surface the one lesson that would have prevented a specific mishap (12–18%), which is itself the finding NASA's auditors reported. What the graph adds is what the other systems cannot produce at all: *which centres* already learned it, whether those lessons were ever linked (silos), whether a fix was ever shown to work (Came back), and a cited, inspectable path from the plan to each lesson. We report the held-out numbers as measured and did not tune on them.
 
 ## What you can do in the app
 
@@ -93,7 +95,7 @@ Every screen has a **Cypher** button in its header listing the exact read-only q
 Prerequisites: Python 3.12+. A free [Gemini API key](https://aistudio.google.com/apikey) is optional: the silo and recurrence views, the graph API and MCP work without one, and the pre-mortem falls back to matching component names. The key adds plan profiling, vector search and the chat agent (model `gemini-3.8-flash`, set in `.env`).
 
 ```bash
-git clone <this repo> && cd hindsight-relate
+git clone <this repo> && cd kessler
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env            # optional: put your GEMINI_API_KEY in .env
@@ -118,7 +120,7 @@ db = relate.connect("data/lessons.rl", read_only=True)
 db.execute("MATCH (l:Lesson)-[:ABOUT]->(:Mission {name:'Mars Climate Orbiter'}) RETURN l.number, l.title").fetchall()
 ```
 
-**MCP:** `claude mcp add --transport http hindsight http://localhost:8000/mcp/` exposes `premortem`, `find_silos`, `find_recurrences` and six more read-only tools. **Tests:** `pip install -r requirements-dev.txt && pytest -q`.
+**MCP:** `claude mcp add --transport http kessler http://localhost:8000/mcp/` exposes `premortem`, `find_silos`, `find_recurrences` and six more read-only tools. **Tests:** `pip install -r requirements-dev.txt && pytest -q`.
 
 To change the UI: `cd web && npm install && npm run dev` (proxies the API on port 8766), then `npm run build` to rebuild `app/static`. Stack: React, Tailwind, Radix (shadcn/ui), Motion, React Flow, cmdk.
 
@@ -144,6 +146,6 @@ python -m pipeline.build_graph --reset   # -> data/lessons.rl
 
 ## Credits and disclosures
 
-- Data: NASA Lessons Learned Information System, llis.nasa.gov, a work of the US Government. Hindsight is not affiliated with or endorsed by NASA, and is a research aid for reviews, not a safety certification.
+- Data: NASA Lessons Learned Information System, llis.nasa.gov, a work of the US Government. Kessler is not affiliated with or endorsed by NASA, and is a research aid for reviews, not a safety certification.
 - The server scaffolding (query lanes, Cypher capture, agent loop, UI shell) is reused from our other entry, GoodLaw, built during this hackathon, which itself builds on [Precedent Graph](https://github.com/AnonyPotamus/precedent-graph) (MIT); both copyright notices are in `LICENSE`.
 - AI use: Gemini tags and embeds the lessons, profiles plans and runs the agent. The code was written with Claude Code.

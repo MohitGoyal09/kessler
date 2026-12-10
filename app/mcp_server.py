@@ -1,7 +1,7 @@
-"""MCP server: the Hindsight tools for any MCP client (Claude Code, Claude Desktop, IDE agents).
+"""MCP server: the Kessler tools for any MCP client (Claude Code, Claude Desktop, IDE agents).
 
 stdio:  python -m app.mcp_server
-HTTP:   mounted by app.server at /mcp, e.g. claude mcp add --transport http hindsight http://localhost:8000/mcp/
+HTTP:   mounted by app.server at /mcp, e.g. claude mcp add --transport http kessler http://localhost:8000/mcp/
 """
 import json
 import os
@@ -21,7 +21,7 @@ _security = TransportSecuritySettings(enable_dns_rebinding_protection=True, allo
                                       allowed_origins=[f"http://{h}" for h in _hosts if "*" not in h])
 
 mcp = FastMCP(
-    "hindsight",
+    "kessler",
     instructions=("NASA Lessons Learned (LLIS) as a Relate graph. Call premortem with a plan, design or procedure to get "
                   "the past lessons that apply, the likely failure modes, silos and recurrences. Cite lessons as LLIS-<number>."),
     stateless_http=True, streamable_http_path="/", transport_security=_security,

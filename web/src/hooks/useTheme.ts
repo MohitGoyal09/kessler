@@ -6,7 +6,7 @@ const listeners = new Set<() => void>()
 function setDark(dark: boolean) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   try {
-    localStorage.setItem('hindsight-theme', dark ? 'dark' : 'light')
+    localStorage.setItem('kessler-theme', dark ? 'dark' : 'light')
   } catch {
     /* storage can be blocked; the theme still applies for this visit */
   }

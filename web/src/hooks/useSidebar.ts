@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'hindsight-sidebar'
+const KEY = 'kessler-sidebar'
 const listeners = new Set<() => void>()
 let collapsed = (() => {
   try {

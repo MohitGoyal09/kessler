@@ -40,7 +40,7 @@ async def lifespan(_app):
         yield
 
 
-app = FastAPI(title="Hindsight", lifespan=lifespan)
+app = FastAPI(title="Kessler", lifespan=lifespan)
 # Local-first server: only answer for localhost (or hosts listed in ALLOWED_HOSTS), which blocks DNS rebinding, and
 # refuse cross-site POSTs, so another web page open in the same browser cannot drive the agent or spend the API key.
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"] + [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()]
@@ -77,7 +77,7 @@ def health():
 MAX_MESSAGE_CHARS = 20_000
 MAX_UPLOAD_BYTES = 5_000_000
 MAX_JSON_BYTES = 1_000_000
-log = logging.getLogger("hindsight")
+log = logging.getLogger("kessler")
 
 
 def _public_error(e: Exception) -> str:

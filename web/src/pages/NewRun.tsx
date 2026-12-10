@@ -50,7 +50,7 @@ export function NewRun({ running, error, onRun, onCancel, initial }: Props) {
           <Probe size={76} />
           <h1 className="mt-4 text-[30px] leading-tight font-semibold tracking-[-0.02em] text-balance">What are you planning?</h1>
           <p className="mt-2 max-w-[52ch] text-[14.5px] text-pretty text-muted-foreground">
-            Describe what you will build, test or operate. Hindsight finds the NASA lessons where the same hardware already went wrong.
+            Describe what you will build, test or operate. Kessler finds the NASA lessons where the same hardware already went wrong.
           </p>
         </div>
         <div className="mt-8">

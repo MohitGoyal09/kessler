@@ -10,7 +10,7 @@ export interface Chat {
   turns: Turn[]
 }
 
-const KEY = 'hindsight-chats'
+const KEY = 'kessler-chats'
 const MAX = 20
 let memory: Chat[] | null = null
 const listeners = new Set<() => void>()

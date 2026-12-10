@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Hindsight: monochrome app UI. Colour appears only inside chips: blue = silo, amber = came back,
+/* Kessler: monochrome app UI. Colour appears only inside chips: blue = silo, amber = came back,
    red = mission lost / injury, green = fix verified. Light by default, dark as a toggle. See DESIGN.md. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 

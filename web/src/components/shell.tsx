@@ -58,7 +58,7 @@ function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed =
           <TooltipTrigger asChild>
             <button type="button" onClick={onToggle} aria-label="Expand sidebar" className="group press mb-3 grid size-9 place-items-center rounded-lg hover:bg-accent">
               <span aria-hidden className="grid size-6 place-items-center rounded-md bg-primary text-[13px] font-semibold text-primary-foreground group-hover:hidden group-focus-visible:hidden">
-                H
+                K
               </span>
               <PanelLeftOpen className="hidden size-[18px] text-foreground group-hover:block group-focus-visible:block" strokeWidth={1.6} />
             </button>
@@ -69,11 +69,11 @@ function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed =
         </Tooltip>
       ) : (
         <div className="mb-3 flex items-center gap-2">
-          <a href={href('/')} onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-[15px] font-semibold" aria-label="Hindsight home">
+          <a href={href('/')} onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-[15px] font-semibold" aria-label="Kessler home">
             <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-primary text-[13px] text-primary-foreground">
-              H
+              K
             </span>
-            Hindsight
+            Kessler
           </a>
           {onToggle && (
             <Tooltip>

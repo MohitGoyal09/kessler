@@ -13,7 +13,7 @@ export function Shortcuts({ open, onOpenChange }: { open: boolean; onOpenChange:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[440px]">
         <DialogTitle>Keyboard shortcuts</DialogTitle>
-        <DialogDescription className="sr-only">Every shortcut in Hindsight</DialogDescription>
+        <DialogDescription className="sr-only">Every shortcut in Kessler</DialogDescription>
         <div className="space-y-5">
           {GROUPS.map(([title, rows]) => (
             <section key={title}>

@@ -1,4 +1,4 @@
-// Types and calls for the Hindsight FastAPI backend.
+// Types and calls for the Kessler FastAPI backend.
 
 export type NodeType = 'Plan' | 'Lesson' | 'Component' | 'FailureMode' | 'Center' | 'Mission' | 'Subsystem' | 'Directorate'
 

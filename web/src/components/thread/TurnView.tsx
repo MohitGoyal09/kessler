@@ -25,7 +25,7 @@ function Action({ label, onClick, children }: { label: string; onClick: () => vo
 }
 
 const turnMarkdown = (t: Turn) =>
-  [`# ${t.question}`, '', t.answer.trim(), '', '---', "Hindsight, from NASA's public Lessons Learned Information System (llis.nasa.gov)."].join('\n')
+  [`# ${t.question}`, '', t.answer.trim(), '', '---', "Kessler, from NASA's public Lessons Learned Information System (llis.nasa.gov)."].join('\n')
 
 /** Every lesson the answer cites, with its title (pattern: ChatGPT deep research / Perplexity "N sources"). */
 function Sources({ numbers }: { numbers: string[] }) {
@@ -110,7 +110,7 @@ export function TurnView({ turn, onCite, onRetry }: { turn: Turn; onCite: (lesso
             <Action label={copied ? 'Copied' : 'Copy as Markdown'} onClick={copy}>
               {copied ? <Check className="size-4" /> : <Copy className="size-4" strokeWidth={1.6} />}
             </Action>
-            <Action label="Download (.md)" onClick={() => download(`hindsight-${turn.askedAt.toISOString().slice(0, 10)}.md`, turnMarkdown(turn))}>
+            <Action label="Download (.md)" onClick={() => download(`kessler-${turn.askedAt.toISOString().slice(0, 10)}.md`, turnMarkdown(turn))}>
               <FileDown className="size-4" strokeWidth={1.6} />
             </Action>
           </div>

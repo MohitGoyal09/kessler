@@ -1,17 +1,17 @@
-"""Would Hindsight have warned them? A time-travel eval on real NASA mishaps.
+"""Would Kessler have warned them? A time-travel eval on real NASA mishaps.
 
 For each test mishap (an 'Actual mishap or anomaly' lesson, 2003 or later):
   1. Gemini rewrites the lesson as the plan the team had BEFORE the event (project, hardware, activity, phase),
      with no mention of the problem. A second Gemini call rejects plans that hint at what went wrong.
   2. Each system sees only that plan, and only lessons dated before the mishap (as_of = the lesson's date):
-       hindsight  - premortem(): graph match + vector match, rolled up into failure modes
+       kessler    - premortem(): graph match + vector match, rolled up into failure modes
        vector     - the same embedding, top lessons by cosine only, their failure modes by frequency
        llm        - Gemini alone picks the 5 likeliest failure modes from the same list
        base-rate  - the 5 most common failure modes among earlier mishaps (no plan at all)
   3. Metrics:
        mode@3 / mode@5 : one of the mishap's actual failure modes is in the system's top 3 / 5
        warned@5        : an LLM judge, shown the actual mishap and a retrieved earlier lesson, says reading that
-                         lesson would have warned the team (hindsight and vector only: they retrieve lessons)
+                         lesson would have warned the team (kessler and vector only: they retrieve lessons)
 
     python -m eval.run_eval --split dev     # 20 cases used while tuning the pre-mortem
     python -m eval.run_eval --split test    # 40 held-out cases, run once at the end; writes eval/RESULTS.md
@@ -113,7 +113,7 @@ def make_case(n: str) -> dict | None:
             "gold_modes": inc["modes"], "leak": not verdict.startswith("CLEAN")}
 
 
-def run_hindsight(case: dict) -> dict:
+def run_kessler(case: dict) -> dict:
     r = premortem(case["plan"], as_of=case["date"], top_risks=10)
     return {"modes": [x["failure_mode"] for x in r.get("risks", [])],
             "lessons": [x["number"] for x in r.get("lessons", [])][:5]}
@@ -155,7 +155,7 @@ def judge(case: dict, lesson_number: str) -> bool:
     return out.strip().upper().startswith("YES")
 
 
-SYSTEMS = {"hindsight": run_hindsight, "vector": run_vector, "llm": run_llm, "base-rate": run_base}
+SYSTEMS = {"kessler": run_kessler, "vector": run_vector, "llm": run_llm, "base-rate": run_base}
 
 
 def evaluate(case: dict) -> dict:
@@ -177,7 +177,7 @@ def evaluate(case: dict) -> dict:
 
 
 def summarise(results: list[dict], n_cases: int, n_leaky: int) -> str:
-    lines = ["# Eval: would Hindsight have warned them?", "",
+    lines = ["# Eval: would Kessler have warned them?", "",
              f"{len(results)} held-out real NASA mishaps (2003 or later; 20 other cases were used for tuning). Each system sees only a pre-event plan (written by "
              f"Gemini from the lesson, {n_leaky} of {n_cases} drafts dropped by the leak check) and only lessons "
              "dated before the mishap.", "",
@@ -186,7 +186,7 @@ def summarise(results: list[dict], n_cases: int, n_leaky: int) -> str:
     for name in SYSTEMS:
         ok = [r[name] for r in results if "error" not in r.get(name, {"error": 1})]
         pct = lambda k: f"{100 * sum(x.get(k, False) for x in ok) / len(ok):.0f}%" if ok else "-"
-        warned = pct("warned@5") if name in ("hindsight", "vector") else "n/a"
+        warned = pct("warned@5") if name in ("kessler", "vector") else "n/a"
         lines.append(f"| {name} | {pct('mode@3')} | {pct('mode@5')} | {warned} |")
     errors = sum("error" in r.get(s, {}) for r in results for s in SYSTEMS)
     lines += ["", f"Errors: {errors}.", "", "## Limits",

@@ -20,7 +20,7 @@ export function RunsPage({ section, onSearch }: { section: Section; onSearch: ()
       <Frame section={section} onSearch={onSearch} crumbs={[{ label: 'Runs' }]}>
         <main className="flex flex-1 overflow-y-auto">
           <Empty icon={<Probe size={72} />} title="No pre-mortems yet" action={newButton}>
-            Paste a mission plan, test procedure or design review. Hindsight checks it against 2,117 NASA lessons and keeps the run here, in this browser.
+            Paste a mission plan, test procedure or design review. Kessler checks it against 2,117 NASA lessons and keeps the run here, in this browser.
           </Empty>
         </main>
       </Frame>

@@ -7,7 +7,7 @@ export function buildMemo(p: Premortem): string {
   const lines = [
     '# Pre-mortem',
     '',
-    `*Prepared with Hindsight on ${date} from NASA's public Lessons Learned Information System (llis.nasa.gov).${p.as_of ? ` Only lessons written before ${p.as_of}.` : ''}*`,
+    `*Prepared with Kessler on ${date} from NASA's public Lessons Learned Information System (llis.nasa.gov).${p.as_of ? ` Only lessons written before ${p.as_of}.` : ''}*`,
     '',
   ]
   if (p.profile.summary) lines.push(`**Plan:** ${p.profile.summary}`, '')

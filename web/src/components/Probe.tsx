@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-/** Probe, Hindsight's mascot: a small spacecraft with one eye that looks back. Idle it drifts and blinks; `busy` makes it scan. */
+/** Probe, Kessler's mascot: a small spacecraft with one eye that looks back. Idle it drifts and blinks; `busy` makes it scan. */
 export function Probe({ size = 56, busy = false, className }: { size?: number; busy?: boolean; className?: string }) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className={cn('probe-float text-foreground', busy && 'probe-scan', className)} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">

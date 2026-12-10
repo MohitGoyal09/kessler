@@ -1,6 +1,8 @@
-# Devpost submission: Hindsight
+# Devpost submission: Kessler
 
-**Tagline (≤ 200 chars):** Run your pre-mortem against fifty years of NASA mistakes: 2,117 lessons learned in one Relate file, connected by component, failure mode, centre and mission.
+**Tagline (≤ 200 chars):** Stop the cascade. Run your mission plan against fifty years of NASA failures: 2,117 lessons learned in one Relate file, linked by component, failure mode, centre and mission.
+
+**Name:** after the Kessler syndrome, NASA scientist Donald J. Kessler's 1978 finding that one collision in orbit makes the debris for the next. Unlinked lessons cascade the same way.
 
 ## Inspiration
 
@@ -8,7 +10,7 @@ NASA has written down what went wrong for fifty years: 2,117 public lessons in i
 
 ## What it does
 
-Paste a mission plan, design review or test procedure. Hindsight:
+Paste a mission plan, design review or test procedure. Kessler:
 
 - **reads the plan** and finds the components, subsystems, phases and missions it involves;
 - **walks the graph** to every lesson that shares them (one `KIND_OF` hop, so "valve" reaches check valves and relief valves), plus vector search on the lesson text;
@@ -29,7 +31,7 @@ Around it: a live, stage-by-stage run view; a Knowledge graph explorer for any c
 
 ## Eval
 
-We replayed 40 held-out real NASA mishaps (2003+): a pre-event plan for each, and only lessons written before the mishap. Right failure mode in the top 3: Hindsight 82%, vector search 90%, Gemini alone 98%, base rate 58%. An earlier lesson that would have warned in the top 5: Hindsight 12%, vector 18%. Hindsight led on the tuning set but not on the held-out set, and we report that as measured: naming a failure mode is easy for a language model; what the graph adds is which centres already learned it, whether those lessons were ever linked, whether a fix held, and a cited path to each lesson. Method and every judgment are in the repo.
+We replayed 40 held-out real NASA mishaps (2003+): a pre-event plan for each, and only lessons written before the mishap. Right failure mode in the top 3: Kessler 82%, vector search 90%, Gemini alone 98%, base rate 58%. An earlier lesson that would have warned in the top 5: Kessler 12%, vector 18%. Kessler led on the tuning set but not on the held-out set, and we report that as measured: naming a failure mode is easy for a language model; what the graph adds is which centres already learned it, whether those lessons were ever linked, whether a fix held, and a cited path to each lesson. Method and every judgment are in the repo.
 
 ## Challenges
 

@@ -10,7 +10,7 @@ export interface Run {
   result: Premortem
 }
 
-const KEY = 'hindsight-runs'
+const KEY = 'kessler-runs'
 const MAX = 12
 let memory: Run[] | null = null
 const listeners = new Set<() => void>()
