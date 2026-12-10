@@ -34,8 +34,16 @@ const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0))
  * turn, up to three hops. Lessons that recorded a loss of mission or injury are red. Pauses off screen; under reduced
  * motion it draws one still frame.
  */
-export function Cascade({ lessons, className }: { lessons: LessonRow[]; className?: string }) {
+export function Cascade({ lessons, className, targets, onStrike }: {
+  lessons: LessonRow[]
+  className?: string
+  /** Lessons to strike first, in turn, when they are in view (real recurrences); others are random. */
+  targets?: string[]
+  onStrike?: (e: { n: string; x: number; y: number }) => void
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const onStrikeRef = useRef(onStrike)
+  onStrikeRef.current = onStrike
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
@@ -138,7 +146,9 @@ export function Cascade({ lessons, className }: { lessons: LessonRow[]; classNam
     let raf = 0
     let visible = true
     let last = performance.now()
-    let nextStrike = 900
+    let nextStrike = 1400
+    let turn = 0
+    const targetPs = (targets ?? []).map((n) => ps.find((p) => p.n === n)).filter((p): p is Particle => !!p)
     const tick = (t: number) => {
       const dt = Math.min(50, t - last)
       last = t
@@ -150,13 +160,27 @@ export function Cascade({ lessons, className }: { lessons: LessonRow[]; classNam
       labels = labels.filter((l) => (l.life -= dt / 3200) > 0)
       nextStrike -= dt
       if (nextStrike <= 0) {
-        const candidates = ps.filter((p) => {
+        const inView = (p: Particle, pad: number) => {
           const { x, y } = pos(p)
-          return x > W * 0.35 && x < W - 40 && y > 60 && y < H - 60
-        })
-        const start = candidates[Math.floor(Math.random() * candidates.length)]
+          return x > W * (W > 900 ? 0.5 : 0.08) && x < W - pad && y > 90 && y < H * (W > 900 ? 0.72 : 0.5)
+        }
+        let start: Particle | undefined
+        for (let k = 0; k < targetPs.length && !start; k++) {
+          const p = targetPs[(turn + k) % targetPs.length]
+          if (inView(p, 300)) {
+            start = p
+            turn = (turn + k + 1) % targetPs.length
+          }
+        }
+        if (start) {
+          const { x, y } = pos(start)
+          onStrikeRef.current?.({ n: start.n, x, y })
+        } else {
+          const candidates = ps.filter((p) => inView(p, 40))
+          start = candidates[Math.floor(Math.random() * candidates.length)]
+        }
         if (start) strike(start, 0)
-        nextStrike = 3600
+        nextStrike = 4200
       }
       draw()
       if (visible) raf = requestAnimationFrame(tick)
@@ -185,6 +209,6 @@ export function Cascade({ lessons, className }: { lessons: LessonRow[]; classNam
       ro.disconnect()
       io.disconnect()
     }
-  }, [lessons])
+  }, [lessons, targets])
   return <canvas ref={ref} className={className} aria-hidden />
 }

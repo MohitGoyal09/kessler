@@ -1,10 +1,10 @@
-import { ArrowRight, ArrowUpRight, Check, Copy, Unlink } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, History, Unlink } from "lucide-react";
 import { NumberTicker } from "@/components/magicui/number-ticker";
-import { MotionConfig, motion, useScroll, useTransform } from "motion/react";
-import { useState } from "react";
+import { AnimatePresence, MotionConfig, motion, useScroll, useTransform } from "motion/react";
+import { useCallback, useEffect, useState } from "react";
 import { Chip } from "@/components/shell";
 import type { Graph, StageEvent } from "@/lib/api";
-import { yearSpan } from "@/lib/utils";
+import { CENTER_NAMES, yearSpan } from "@/lib/utils";
 import { SiloMap } from "@/pages/Silos";
 import { AskStage } from "./AskStage";
 import { EvalSection } from "./EvalSection";
@@ -23,6 +23,11 @@ const REFS = data.refs as [string, string][];
 const SILO = data.silo;
 const RUN = data.run as { plan: string; events: StageEvent[] };
 const REPO = "https://github.com/MohitGoyal09/kessler";
+type Again = { earlier: string; earlier_center: string; earlier_year: number; later: string; later_center: string; later_year: number; later_consequence: string; component: string };
+// Real recurrences from the store: an earlier lesson with no evidence its fix worked, then the same mishap later.
+const AGAIN = (data as unknown as { again: Again[] }).again;
+const AGAIN_TARGETS = AGAIN.map((a) => a.later);
+const CONSEQUENCE: Record<string, string> = { "Injury or fatality": "Injury", "Loss of mission or vehicle": "Mission lost" };
 const RISKS = (RUN.events.find((e) => (e as { stage?: string }).stage === "risks") as unknown as { risks: Parameters<typeof EvalSection>[0]["risks"] }).risks;
 
 
@@ -56,6 +61,16 @@ function Hero() {
   const fieldScale = useTransform(scrollY, [0, 900], [1, 1.12]);
   const textY = useTransform(scrollY, [0, 700], [0, -90]);
   const textO = useTransform(scrollY, [0, 520], [1, 0]);
+  const [hit, setHit] = useState<{ a: Again; x: number; y: number; key: number } | null>(null);
+  const onStrike = useCallback((e: { n: string; x: number; y: number }) => {
+    const a = AGAIN.find((p) => p.later === e.n);
+    if (a) setHit({ a, x: e.x, y: e.y, key: performance.now() });
+  }, []);
+  useEffect(() => {
+    if (!hit) return;
+    const id = window.setTimeout(() => setHit(null), 3400);
+    return () => window.clearTimeout(id);
+  }, [hit]);
   return (
     <section
       aria-labelledby="hero-h"
@@ -65,8 +80,35 @@ function Hero() {
         className="absolute inset-0"
         style={{ y: fieldY, scale: fieldScale }}
       >
-        <Cascade lessons={LESSONS} className="h-full w-full" />
+        <Cascade lessons={LESSONS} targets={AGAIN_TARGETS} onStrike={onStrike} className="h-full w-full" />
+        <AnimatePresence>
+          {hit && (
+            <motion.div
+              key={hit.key}
+              initial={{ opacity: 0, y: 6, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.3 } }}
+              transition={{ type: "spring", stiffness: 380, damping: 28, delay: 0.15 }}
+              className="pointer-events-none absolute w-[272px] rounded-xl border border-white/12 bg-[#050608]/85 px-3.5 py-3 shadow-[0_18px_50px_rgba(0,0,0,0.6)] backdrop-blur-md"
+              style={{ left: hit.x + 18, top: hit.y - 18 }}
+            >
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-md bg-[#2a2210] px-1.5 py-0.5 text-[11.5px] font-medium text-[#ffcf70]">
+                  <History className="size-3" /> Came back
+                </span>
+                <span className="text-[13px] font-medium text-white capitalize">{hit.a.component}</span>
+              </div>
+              <div className="mt-2 text-[13px] text-white/80">
+                {CENTER_NAMES[hit.a.earlier_center] ?? hit.a.earlier_center} {hit.a.earlier_year} → {CENTER_NAMES[hit.a.later_center] ?? hit.a.later_center} {hit.a.later_year}
+              </div>
+              <div className="mt-0.5 text-[12.5px] text-white/45">
+                {hit.a.later_year - hit.a.earlier_year} years later · {CONSEQUENCE[hit.a.later_consequence] ?? hit.a.later_consequence}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_18%_78%,rgba(5,6,8,0.88),rgba(5,6,8,0.4)_45%,transparent_75%)]" />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#050608]"
@@ -77,15 +119,15 @@ function Hero() {
       >
         <h1
           id="hero-h"
-          className="hero-in max-w-[14ch] text-[clamp(3rem,1.6rem+6vw,7rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
+          className="hero-in max-w-[16ch] text-[clamp(3rem,1.6rem+6vw,7rem)] leading-[0.95] font-semibold tracking-[-0.045em]"
         >
           NASA learned it.{" "}
-          <span className="text-white/45">Then learned it again.</span>
+          <span className="hero-in block text-white/45 [animation-delay:380ms]">Then learned it again.</span>
         </h1>
-        <p className="hero-in mt-7 max-w-[40ch] text-[clamp(1.1rem,0.95rem+0.5vw,1.35rem)] leading-[1.5] text-white/75 [text-shadow:0_0_18px_#050608,0_0_6px_#050608] [animation-delay:120ms]">
+        <p className="hero-in mt-7 max-w-[40ch] text-[clamp(1.1rem,0.95rem+0.5vw,1.35rem)] leading-[1.5] text-white/75 [text-shadow:0_0_18px_#050608,0_0_6px_#050608] [animation-delay:560ms]">
           Check your mission plan against 2,117 NASA lessons before it repeats.
         </p>
-        <div className="hero-in mt-9 flex flex-wrap gap-3 [animation-delay:220ms]">
+        <div className="hero-in mt-9 flex flex-wrap gap-3 [animation-delay:680ms]">
           <a
             href="#run"
             className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-black hover:bg-white/90"
