@@ -67,13 +67,8 @@ export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop }
       <div className="no-print shrink-0 border-t border-border px-4 py-3 sm:px-8">
         <div className="mx-auto flex max-w-[760px] items-center gap-2">
           <div className="min-w-0 flex-1">
-            <Composer onSend={onAsk} busy={busy || !agent} placeholder={agent ? 'Ask about a component, a mission or a centre' : 'Set GEMINI_API_KEY to ask'} />
+            <Composer onSend={onAsk} onStop={onStop} busy={busy} disabled={!agent} placeholder={agent ? (turns.length ? 'Ask a follow-up…' : 'Ask about a component, a mission or a centre…') : 'Set GEMINI_API_KEY to ask'} />
           </div>
-          {busy && (
-            <Button variant="outline" className="h-10" onClick={onStop}>
-              Stop
-            </Button>
-          )}
         </div>
       </div>
       <StatusBar queries={queries}>{turns.length ? ` · ${turns.length} question${turns.length > 1 ? 's' : ''}` : ''}</StatusBar>

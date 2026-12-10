@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { PlanInput } from '@/components/inputs'
+import { ChevronRight, FileText } from 'lucide-react'
+import { PlanComposer } from '@/components/inputs'
+import { href } from '@/lib/router'
+import { ago, useRuns } from '@/lib/runs'
 import { cn, shorten } from '@/lib/utils'
 
 const STAGES = ['Read plan', 'Match components', 'Search lessons', 'Rank risks']
@@ -39,10 +42,37 @@ interface Props {
   initial?: string
 }
 
+function RecentRuns() {
+  const recent = useRuns().slice(0, 4)
+  if (!recent.length) return null
+  return (
+    <section className="mt-12" aria-labelledby="recent-h">
+      <h2 id="recent-h" className="mb-2 font-mono text-[12px] text-muted-foreground">
+        Recent runs
+      </h2>
+      <ul className="border-t border-border">
+        {recent.map((r) => (
+          <li key={r.id} className="border-b border-border">
+            <a href={href(`/runs/${r.id}`)} className="group flex items-center gap-3 px-1 py-3 hover:bg-accent">
+              <FileText className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-medium">{r.title}</span>
+                <span className="block truncate text-[12.5px] text-muted-foreground">{r.result.risks[0] ? `Top risk: ${r.result.risks[0].failure_mode}` : 'No match'}</span>
+              </span>
+              <span className="font-mono text-[12px] text-muted-foreground">{ago(r.createdAt)}</span>
+              <ChevronRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export function NewRun({ running, error, onRun, initial }: Props) {
   return (
-    <div className="mx-auto w-full max-w-[760px] px-4 py-10 sm:px-8">
-      <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.015em]">{running ? 'Running pre-mortem' : 'New pre-mortem'}</h1>
+    <div className="mx-auto w-full max-w-[720px] px-4 pt-14 pb-10 sm:px-6 sm:pt-20">
+      <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.015em]">{running ? 'Running pre-mortem' : 'What are you planning?'}</h1>
       <p className="mt-1.5 text-[14px] text-muted-foreground">
         {running
           ? `Checking your plan against 2,117 NASA lessons${running.asOf ? `, written before ${running.asOf}` : ''}.`
@@ -59,12 +89,13 @@ export function NewRun({ running, error, onRun, initial }: Props) {
           </div>
         ) : (
           <>
-            <PlanInput onText={onRun} onFile={onRun} busy={false} initial={initial} />
+            <PlanComposer onRun={onRun} busy={false} initial={initial} />
             {error && (
               <p role="alert" className="mt-3 text-[13.5px] text-risk">
                 {error}
               </p>
             )}
+            <RecentRuns />
           </>
         )}
       </div>
