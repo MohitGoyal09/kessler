@@ -5,6 +5,7 @@ import { KesslerLogo } from '@/components/brand/KesslerMark'
 import { cn } from '@/lib/utils'
 
 const LINKS = [
+  ['Film', '#film'],
   ['How it works', '#how'],
   ['Silos', '#silos'],
   ['Ask', '#ask'],

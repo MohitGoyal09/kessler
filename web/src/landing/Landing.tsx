@@ -8,6 +8,7 @@ import { CENTER_NAMES, yearSpan } from "@/lib/utils";
 import { SiloMap } from "@/pages/Silos";
 import { AskStage } from "./AskStage";
 import { EvalSection } from "./EvalSection";
+import { FilmSection } from "./FilmSection";
 import { HowItWorks } from "./HowItWorks";
 import { Cascade } from "./Cascade";
 import { Footer } from "./Footer";
@@ -154,6 +155,9 @@ export function Landing() {
       <main className="min-h-dvh overflow-x-clip bg-[#050608] text-white">
         <Nav repo={REPO} />
         <Hero />
+
+        {/* 1b · Watch: the film */}
+        <FilmSection />
 
         {/* 2 · Tension: 16 of 2,117 */}
         <section

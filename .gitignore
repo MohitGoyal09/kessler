@@ -17,3 +17,4 @@ data/extract.log
 web/node_modules/
 docs/demo/
 site/
+web/public/film/*.mp4
