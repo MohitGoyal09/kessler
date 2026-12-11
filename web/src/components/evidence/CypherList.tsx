@@ -25,7 +25,7 @@ function QueryCard({ q, index }: { q: Query; index: number }) {
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre text-foreground">{q.query}</pre>
+      <pre className="px-3 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap break-words text-foreground">{q.query}</pre>
       {params.length > 0 && (
         <div className="border-t border-border px-3 py-1.5 font-mono text-[12px] text-muted-foreground">
           {params.map(([k, v]) => (
