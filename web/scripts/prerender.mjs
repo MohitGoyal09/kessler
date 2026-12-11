@@ -15,6 +15,9 @@ const { render } = await import(pathToFileURL(path.join(out, 'site-ssr.js')).hre
 const page = path.join(web, '../site/index.html')
 const html = readFileSync(page, 'utf8')
 if (!html.includes('<div id="root"></div>')) throw new Error('site/index.html has no empty #root to fill')
-writeFileSync(page, html.replace('<div id="root"></div>', `<div id="root">${render()}</div>`))
+let page_html = html.replace('<div id="root"></div>', `<div id="root">${render()}</div>`)
+// Inline the stylesheet: one less render-blocking request before the first paint on a phone.
+page_html = page_html.replace(/<link rel="stylesheet" crossorigin href="\.\/(assets\/[^"]+\.css)">/, (_, href) => `<style>${readFileSync(path.join(web, '../site', href), 'utf8')}</style>`)
+writeFileSync(page, page_html)
 rmSync(out, { recursive: true, force: true })
 console.log('prerendered', page)
