@@ -146,8 +146,6 @@ python -m pipeline.build_graph --reset   # -> data/lessons.rl
 
 `data/raw/llis_lessons.json.gz` is the LLIS snapshot (December 2026), fetched from the public search endpoint behind llis.nasa.gov.
 
-## Credits and disclosures
+## Data
 
-- Data: NASA Lessons Learned Information System, llis.nasa.gov, a work of the US Government. Kessler is not affiliated with or endorsed by NASA, and is a research aid for reviews, not a safety certification.
-- The server scaffolding (query lanes, Cypher capture, agent loop, UI shell) is reused from our other entry, GoodLaw, built during this hackathon, which itself builds on [Precedent Graph](https://github.com/AnonyPotamus/precedent-graph) (MIT); both copyright notices are in `LICENSE`.
-- AI use: Gemini tags and embeds the lessons, profiles plans and runs the agent. The code was written with Claude Code.
+- NASA Lessons Learned Information System, llis.nasa.gov, a work of the US Government. Kessler is not affiliated with or endorsed by NASA, and is a research aid for reviews, not a safety certification.

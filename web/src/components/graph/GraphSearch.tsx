@@ -6,8 +6,7 @@ import { cn, fmtInt } from '@/lib/utils'
 
 type Hit = { name: string; lessons: number }
 
-/** One field to centre the graph: type a component or a mission; suggestions come from the graph (pattern: Linear/Raycast
- *  combobox). Empty focus shows the most-documented ones. Arrow keys and Enter pick, Esc closes. */
+/** One field to centre the graph: type a component or a mission; suggestions come from the graph. Empty focus shows the most-documented ones. Arrow keys and Enter pick, Esc closes. */
 export function GraphSearch({ onPick }: { onPick: (kind: 'component' | 'mission', name: string) => void }) {
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)

@@ -29,7 +29,7 @@ export function Frame({ section, crumbs, onSearch, queries, actions, children }:
   )
 }
 
-/** Master/detail (pattern: Evernote, Superhuman Docs): a fixed list column and a detail pane that fills the rest. On narrow
+/** Master/detail: a fixed list column and a detail pane that fills the rest. On narrow
  *  screens the detail stacks under the list. */
 export function Split({ list, detail }: { list: ReactNode; detail: ReactNode }) {
   return (

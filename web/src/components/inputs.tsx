@@ -109,7 +109,7 @@ interface PlanComposerProps {
   initial?: string
 }
 
-/** The plan composer (pattern: Claude / GitHub Copilot / Contra composers on Mobbin): one box, the textarea on top, a toolbar
+/** The plan composer: one box, the textarea on top, a toolbar
  *  inside it (attach, "as of" date, word count, Run with ⌘↵), attachments as chips, drag and drop, sample plans below. */
 export function PlanComposer({ onRun, busy, initial }: PlanComposerProps) {
   const [text, setText] = useState(initial ?? '')

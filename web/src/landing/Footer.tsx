@@ -4,7 +4,7 @@ import { useRef } from 'react'
 import { KesslerLogo } from '@/components/brand/KesslerMark'
 import { Probe } from '@/components/Probe'
 
-/** Footer: structure ported from Méschac Irung's Tailark footer on 21st.dev (brand column, link groups, bottom row),
+/** Footer: brand column, link groups and bottom row,
  *  set on the dark stage, with a closing call to action and a wordmark that rises as you reach the end. */
 export function Footer({ repo }: { repo: string }) {
   const box = useRef<HTMLElement>(null)

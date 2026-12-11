@@ -27,7 +27,7 @@ function Action({ label, onClick, children }: { label: string; onClick: () => vo
 const turnMarkdown = (t: Turn) =>
   [`# ${t.question}`, '', t.answer.trim(), '', '---', "Kessler, from NASA's public Lessons Learned Information System (llis.nasa.gov)."].join('\n')
 
-/** Every lesson the answer cites, with its title (pattern: ChatGPT deep research / Perplexity "N sources"). */
+/** Every lesson the answer cites, with its title. */
 function Sources({ numbers }: { numbers: string[] }) {
   const [rows, setRows] = useState<Record<string, { title: string; center: string; year: number }>>({})
   const [open, setOpen] = useState(false)

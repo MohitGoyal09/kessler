@@ -119,7 +119,7 @@ interface Props {
   bare?: boolean;
 }
 
-/** A pre-mortem as it happens (pattern: Perplexity/Linear progressive steps): each stage appears when the server finishes
+/** A pre-mortem as it happens: each stage appears when the server finishes
  *  it, with the evidence it produced: the words read, the graph nodes matched, the lessons and centres found, the risks. */
 export function RunLive({
   plan,

@@ -1,6 +1,6 @@
 """Read-only access to the Relate store data/lessons.rl: query lanes, Cypher capture, and a guarded free-form query.
 
-Reused from GoodLaw (our other entry): Relate connections are thread-affine, so each lane is one thread that
+Relate connections are thread-affine, so each lane is one thread that
 owns one read-only connection.
 """
 import atexit

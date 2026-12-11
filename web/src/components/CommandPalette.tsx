@@ -34,7 +34,7 @@ const GO_TO = [
   { label: "Lessons", to: "/lessons", icon: BookOpen },
 ];
 
-/** ⌘K (groups and shortcuts after uvain/command-menu-palette on 21st.dev): go to a view, run an action, open a recent run,
+/** ⌘K: go to a view, run an action, open a recent run,
  *  or find any lesson by number, mission or topic. N opens a new pre-mortem from anywhere. */
 export function CommandPalette({
   open,

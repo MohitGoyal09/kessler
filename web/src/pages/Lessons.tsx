@@ -37,7 +37,7 @@ function Prop({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** The properties panel (pattern: Productboard, Jasper knowledge items): facts first, then the graph tags as links. */
+/** The properties panel: facts first, then the graph tags as links. */
 function Properties({ d, wide = false }: { d: LessonDetail; wide?: boolean }) {
   const l = d.lesson
   return (

@@ -12,7 +12,7 @@ function stepInput(input: Record<string, unknown>) {
 
 const secs = (ms: number) => (ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1)} s`)
 
-/** The agent's work (pattern: Braintrust "Used 5 tools · 8s", Retool agent steps): open while it works, one summary line
+/** The agent's work: open while it works, one summary line
  *  when done; expanding shows a timeline of tool calls with what each found and how long it took. */
 export function Trace({ steps, done }: { steps: Step[]; done: boolean }) {
   const [open, setOpen] = useState(!done)

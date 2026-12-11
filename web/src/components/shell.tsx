@@ -54,7 +54,7 @@ function SidebarBody({ section, runId, chatId, onSearch, onNavigate, collapsed =
   return (
     <div className={cn('flex h-full flex-col gap-0.5', collapsed ? 'items-center px-2.5 py-3' : 'p-3')}>
       {collapsed && onToggle ? (
-        // Collapsed: one slot. The logo turns into the expand button on hover or focus (pattern: ChatGPT, Claude).
+        // Collapsed: one slot. The logo turns into the expand button on hover or focus.
         <Tooltip>
           <TooltipTrigger asChild>
             <button type="button" onClick={onToggle} aria-label="Expand sidebar" className="group press mb-3 grid size-9 place-items-center rounded-lg hover:bg-accent">

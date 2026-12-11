@@ -27,7 +27,7 @@ interface Props {
   onRetry: (turnId: string) => void
 }
 
-/** Ask (message-parts pattern from chatcn on 21st.dev): question, tool steps with timings, answer with lesson links. */
+/** Ask: question, tool steps with timings, answer with lesson links. */
 export function AskPage({ section, onSearch, turns, busy, agent, onAsk, onStop, onRetry }: Props) {
   const end = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLElement>(null)

@@ -21,7 +21,7 @@ export function GitHubIcon({ className }: { className?: string }) {
   )
 }
 
-/** Floating navigation (pattern: Modal's pill nav; landing-page-craft §19 resizable pill): a full-width transparent bar
+/** Floating navigation: a full-width transparent bar
  *  at the top that tightens into a centred, blurred pill once the page scrolls. */
 export function Nav({ repo }: { repo: string }) {
   const { scrollY } = useScroll()
