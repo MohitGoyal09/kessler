@@ -15,7 +15,6 @@
 | Web icons | `kit/symbol/favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192/512.png`, `maskable-512.png`, `site.webmanifest`, `head-snippet.html` |
 | App icon | `kit/symbol/kessler-symbol-app-icon.svg` (white mark on ink tile) |
 | In code | `web/src/components/brand/KesslerMark.tsx`: `KesslerMark` (symbol), `KesslerLogo` (lockup), both `currentColor` |
-| Presentation | `kit/presentation.html`, `kit/slides/` |
 
 All files are outlined paths: no live text, no rasters, no filters.
 
