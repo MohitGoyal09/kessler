@@ -88,10 +88,7 @@ export function Footer({ repo }: { repo: string }) {
           <p>
             Designed and built by{' '}
             <a href="https://mohitx.in" className="text-white/80 underline underline-offset-4 hover:text-white">Mohit Goyal</a>
-            {' '}for the Relate by Neo4j hackathon.
-          </p>
-          <p className="max-w-[62ch] md:text-right">
-            Lesson data: NASA Lessons Learned Information System, a US Government work. Film: archive photos by NASA; narration is a synthetic voice (ElevenLabs).
+            .
           </p>
         </div>
       </div>
