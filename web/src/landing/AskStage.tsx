@@ -1,4 +1,10 @@
-import { Bar, Collapse, Field, Stage, Stream, Text, Window, type Act } from './kit'
+// Deep imports: the kit's index pulls in every part's CSS (phones, chat, charts), about 70 KB the landing never uses.
+import { Stage } from './kit/stage'
+import type { Act } from './kit/act'
+import { Bar, Text, Window } from './kit/window'
+import { Collapse } from './kit/motion/Collapse'
+import { Stream } from './kit/motion/Stream'
+import { Field } from './kit/controls/Field'
 import './ask-stage.css'
 
 // The Ask agent, staged (from the stageshow ai-chat gold). Beats: the question is typed and sent; the agent calls

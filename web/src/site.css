@@ -1,0 +1,9 @@
+/* The landing's stylesheet: Tailwind scans only what the landing renders, not the whole app (src/index.css). */
+@import "tailwindcss" source(none);
+@source "./landing";
+@source "./components";
+@source "./lib";
+@source "./pages/Silos.tsx";
+@source "./pages/RunLive.tsx";
+@source "./site.tsx";
+@import "./theme.css";
