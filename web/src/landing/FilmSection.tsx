@@ -53,7 +53,6 @@ export function FilmSection() {
               </button>
             )}
           </div>
-          <p className="mt-4 text-[13px] text-white/45">Narration: synthetic voice (ElevenLabs). Archive photos: NASA.</p>
         </Reveal>
       </div>
     </section>

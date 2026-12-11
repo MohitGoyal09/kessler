@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url>
+    <loc>https://kessler.mohitx.in/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://kessler.mohitx.in/og.jpg</video:thumbnail_loc>
+      <video:title>Kessler: a pre-mortem for mission plans</video:title>
+      <video:description>A lunar rover plan checked live against 2,117 NASA lessons learned in one Relate graph file.</video:description>
+      <video:content_loc>https://kessler.mohitx.in/film/kessler-film.mp4</video:content_loc>
+      <video:duration>78</video:duration>
+    </video:video>
+  </url>
+</urlset>

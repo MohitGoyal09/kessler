@@ -152,7 +152,7 @@ export function Landing() {
   const graph = data.graph as Graph;
   return (
     <MotionConfig reducedMotion="user">
-      <main className="min-h-dvh overflow-x-clip bg-[#050608] text-white">
+      <main id="top" className="min-h-dvh overflow-x-clip bg-[#050608] text-white">
         <Nav repo={REPO} />
         <Hero />
 

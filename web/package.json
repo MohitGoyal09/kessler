@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "build:site": "vite build --config vite.site.config.ts && mv ../site/site.html ../site/index.html",
+    "build:site": "vite build --config vite.site.config.ts && mv ../site/site.html ../site/index.html && node scripts/prerender.mjs",
     "deploy:site": "npm run build:site && cd ../site && vercel link --yes --project kessler >/dev/null 2>&1 && rm -f .env.local && vercel deploy --prod --yes"
   },
   "dependencies": {
