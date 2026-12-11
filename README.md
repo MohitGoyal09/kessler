@@ -1,12 +1,40 @@
-# Kessler
+<p align="center">
+  <a href="https://kessler.mohitx.in">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/kit/horizontal/kessler-horizontal-white.svg">
+      <img alt="Kessler" src="docs/brand/logo/kit/horizontal/kessler-horizontal-black.svg" width="380">
+    </picture>
+  </a>
+</p>
+
+<p align="center"><b>A pre-mortem for mission plans.</b><br>Check your plan against 2,117 NASA lessons learned, in one Relate graph file, before the failure repeats.</p>
+
+<p align="center">
+  <a href="https://relatedb.ai"><img alt="Relate: single file" src="https://img.shields.io/badge/Relate-single%20file-4cc9e4?style=flat-square"></a>
+  <a href="https://relate.devpost.com"><img alt="Relate by Neo4j Hackathon" src="https://img.shields.io/badge/Relate%20by%20Neo4j-Hackathon%202026-018bff?style=flat-square"></a>
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776ab?style=flat-square&logo=python&logoColor=white">
+  <img alt="React + TypeScript" src="https://img.shields.io/badge/React-TypeScript-3178c6?style=flat-square&logo=react&logoColor=white">
+  <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-111111?style=flat-square">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="https://kessler.mohitx.in"><b>Website</b></a> ·
+  <a href="#setup-and-run"><b>Run it locally</b></a> ·
+  <a href="#how-it-uses-relate"><b>How it uses Relate</b></a> ·
+  <a href="#where-the-data-lives"><b>The graph file</b></a> ·
+  <a href="#eval-would-kessler-have-warned-them"><b>Eval</b></a>
+</p>
+
+<p align="center">
+  <img alt="The knowledge graph around one component: every NASA lesson that involves a connector, linked to its failure modes, centres and missions" src="docs/screenshots/4-graph.png" width="100%">
+</p>
 
 **Stop the cascade: run your pre-mortem against fifty years of NASA mistakes.** Paste a mission plan, design review or test procedure. Kessler walks a graph of NASA's 2,117 public lessons learned, stored in one embedded [Relate](https://relatedb.ai) file, and tells you what already went wrong with the same hardware, where it was learned, and whether the fix ever held.
 
-**Site:** [kessler.mohitx.in](https://kessler.mohitx.in)
+*Named after the Kessler syndrome: NASA scientist Donald J. Kessler's 1978 finding that one collision in orbit makes the debris for the next. Unlinked lessons work the same way: a failure learned at one centre and never passed on becomes the next centre's failure.*
 
 ![A pre-mortem of a lunar rover plan: six ranked failure modes, flagged as silos and recurrences, with the lessons behind each](docs/screenshots/3-report.png)
-
-*Named after the Kessler syndrome: NASA scientist Donald J. Kessler's 1978 finding that one collision in orbit makes the debris for the next. Unlinked lessons work the same way: a failure learned at one centre and never passed on becomes the next centre's failure.*
 
 ## Use case
 
