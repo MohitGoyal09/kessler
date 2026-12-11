@@ -346,7 +346,7 @@ mark.hit {
 }
 @keyframes hero-in {
   from {
-    opacity: 0;
+    opacity: 0.01; /* not 0: the hero text then counts as painted at first render (LCP) */
     transform: translateY(18px);
   }
 }

@@ -86,7 +86,7 @@ function Cases({ lessons }: { lessons: LessonRow[] }) {
   const rows = EVAL_CASES.map((n) => byNumber.get(n)).filter((l): l is LessonRow => !!l)
   const pill = (l: LessonRow) => (
     <span key={l[0]} className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#14171b] px-3 py-2 font-mono text-[12px] whitespace-nowrap text-white/70">
-      LLIS-{l[0]} <span className="text-white/35">{l[2]} · {l[1]}</span>
+      LLIS-{l[0]} <span className="text-white/60">{l[2]} · {l[1]}</span>
     </span>
   )
   return (
@@ -116,7 +116,7 @@ function RiskFeed({ risks }: { risks: Risk[] }) {
           className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#14171b] px-4 py-3"
         >
           <span className="min-w-0 flex-1 truncate text-[14px] text-white">{r.failure_mode}</span>
-          <span className="hidden font-mono text-[12px] text-white/40 sm:inline">
+          <span className="hidden font-mono text-[12px] text-white/60 sm:inline">
             {r.n_lessons} lessons · {r.centres} centres
           </span>
           <span className="flex gap-1.5">

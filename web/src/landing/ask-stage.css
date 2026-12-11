@@ -153,3 +153,6 @@
 .ks-ask .ks-ask-past-q {
   justify-self: end;
 }
+
+/* the placeholder over the dark field: #8e8e93 on #1a1a1d passes 4.5:1 (the kit token is 3.3:1) */
+.ss-field__placeholder { color: #8e8e93; }

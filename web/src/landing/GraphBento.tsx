@@ -94,7 +94,7 @@ export function GraphBento({ lessons, graph, repo }: { lessons: LessonRow[]; gra
                 <History className="size-3" /> No evidence the fix worked
               </span>
             </li>
-            <li className="font-mono text-[11.5px] text-white/40">15 years · never cited</li>
+            <li className="font-mono text-[11.5px] text-white/60">15 years · never cited</li>
             <li className="relative">
               <span className="absolute top-1 -left-[25px] size-2.5 rounded-full border-2 border-white bg-[#0b0d10]" />
               <div className="font-mono text-[11.5px] text-white/50">LLIS-1717 · JSC · 2006</div>
@@ -137,14 +137,14 @@ RETURN l.number, f.name`}</pre>
           <Marquee pauseOnHover className="[--duration:38s] [--gap:0.75rem]">
             {centres.slice(0, 8).map(([c, n]) => (
               <span key={c} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#14171b] px-4 py-3 text-[14px] whitespace-nowrap">
-                <Building2 className="size-4 text-white/50" /> {CENTER_NAMES[c] ?? c} <span className="font-mono text-[12px] text-white/45">{n}</span>
+                <Building2 className="size-4 text-white/50" /> {CENTER_NAMES[c] ?? c} <span className="font-mono text-[12px] text-white/60">{n}</span>
               </span>
             ))}
           </Marquee>
           <Marquee reverse pauseOnHover className="[--duration:44s] [--gap:0.75rem]">
             {centres.slice(8).map(([c, n]) => (
               <span key={c} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#14171b] px-4 py-3 text-[14px] whitespace-nowrap">
-                <Building2 className="size-4 text-white/50" /> {CENTER_NAMES[c] ?? c} <span className="font-mono text-[12px] text-white/45">{n}</span>
+                <Building2 className="size-4 text-white/50" /> {CENTER_NAMES[c] ?? c} <span className="font-mono text-[12px] text-white/60">{n}</span>
               </span>
             ))}
           </Marquee>

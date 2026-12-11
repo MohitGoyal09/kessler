@@ -84,10 +84,10 @@ export function Footer({ repo }: { repo: string }) {
             ))}
           </div>
         </div>
-        <div className="mt-16 flex flex-col gap-3 border-t border-white/10 pt-6 pb-10 text-[13px] leading-[1.6] text-white/45 md:flex-row md:items-start md:justify-between md:gap-10">
+        <div className="mt-16 flex flex-col gap-3 border-t border-white/10 pt-6 pb-10 text-[13px] leading-[1.6] text-white/60 md:flex-row md:items-start md:justify-between md:gap-10">
           <p>
             Designed and built by{' '}
-            <a href="https://mohitx.in" className="text-white/75 underline-offset-4 hover:text-white hover:underline">Mohit Goyal</a>
+            <a href="https://mohitx.in" className="text-white/80 underline underline-offset-4 hover:text-white">Mohit Goyal</a>
             {' '}for the Relate by Neo4j hackathon.
           </p>
           <p className="max-w-[62ch] md:text-right">
@@ -96,7 +96,7 @@ export function Footer({ repo }: { repo: string }) {
         </div>
       </div>
       <motion.div aria-hidden style={{ y: wordY }} className="pointer-events-none -mb-[3vw] flex justify-center leading-[0.75] font-semibold tracking-[-0.06em] text-white/[0.06] select-none">
-        <span style={{ fontSize: 'clamp(5rem, 23vw, 24rem)' }}>KESSLER</span>
+        <span data-word="KESSLER" className="before:content-[attr(data-word)]" style={{ fontSize: 'clamp(5rem, 23vw, 24rem)' }} />
       </motion.div>
     </footer>
   )

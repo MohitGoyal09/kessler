@@ -102,7 +102,7 @@ function Hero() {
               <div className="mt-2 text-[13px] text-white/80">
                 {CENTER_NAMES[hit.a.earlier_center] ?? hit.a.earlier_center} {hit.a.earlier_year} → {CENTER_NAMES[hit.a.later_center] ?? hit.a.later_center} {hit.a.later_year}
               </div>
-              <div className="mt-0.5 text-[12.5px] text-white/45">
+              <div className="mt-0.5 text-[12.5px] text-white/60">
                 {hit.a.later_year - hit.a.earlier_year} years later · {CONSEQUENCE[hit.a.later_consequence] ?? hit.a.later_consequence}
               </div>
             </motion.div>
@@ -353,7 +353,7 @@ export function Landing() {
                     <div className="mt-1 text-[13.5px] text-black/55">{l}</div>
                   </div>
                 ))}
-                <figure className="col-span-2 border-r border-b border-black/15 bg-white sm:col-span-3"><figcaption className="border-b border-black/10 px-5 py-2.5 font-mono text-[12px] text-black/45 sm:px-6">silos.cypher</figcaption><pre className="overflow-x-auto p-5 font-mono text-[12.5px] leading-[1.6] text-black/80 sm:col-span-3 sm:p-6">{`MATCH (l:Lesson)-[:INVOLVES]->(:Component)-[:KIND_OF*0..1]->(c:Component)
+                <figure className="col-span-2 border-r border-b border-black/15 bg-white sm:col-span-3"><figcaption className="border-b border-black/10 px-5 py-2.5 font-mono text-[12px] text-black/65 sm:px-6">silos.cypher</figcaption><pre className="overflow-x-auto p-5 font-mono text-[12.5px] leading-[1.6] text-black/80 sm:col-span-3 sm:p-6">{`MATCH (l:Lesson)-[:INVOLVES]->(:Component)-[:KIND_OF*0..1]->(c:Component)
 MATCH (l)-[:FAILED_BY]->(f:FailureMode)
 WITH c, f, collect(DISTINCT l.center) AS centers, collect(l.number) AS ns
 WHERE size(centers) >= 3
